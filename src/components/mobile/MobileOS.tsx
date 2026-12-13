@@ -1,11 +1,24 @@
 // The phone OS: App.tsx renders it when OS mode is opened below 768px
 // (src/view-mode.ts) or from ?view=mobile.
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { ChevronLeft, Monitor, Search } from "lucide-react";
+import { cn } from "../../../lib/utils";
 import { profile } from "../../data/profile";
 import { OS_APPS, DOCK_APP_IDS, type OSAppDef } from "../../data/os-apps";
 import AppLoadingFallback from "../desktop/apps/app-loading-fallback";
+import { FOCUS_RING } from "../focus-ring";
 import { Wordmark } from "../wordmark";
+
+// Controls on the sheet, which stays dark in both themes.
+const SHEET_FOCUS =
+  "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-fill focus-visible:ring-offset-2 focus-visible:ring-offset-sheet";
+const ICON_ACTIVE =
+  "group-hover:text-accent-fill group-hover:[--trace-c:rgb(var(--c-accent-fill))] group-focus-visible:text-accent-fill group-focus-visible:[--trace-c:rgb(var(--c-accent-fill))]";
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 export default function MobileOS({
   onExit,
@@ -15,6 +28,9 @@ export default function MobileOS({
   onOpenPalette: () => void;
 }) {
   const [openApp, setOpenApp] = useState<OSAppDef | null>(null);
+  // The icons trace themselves in on the first visit to the home screen
+  // only, not every time an app is closed.
+  const [entered, setEntered] = useState(false);
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -22,12 +38,43 @@ export default function MobileOS({
     return () => clearInterval(t);
   }, []);
 
-  const handleOpen = (app: OSAppDef) => {
+  // Grows the tapped icon into its app, or shrinks the app back into its
+  // icon: a view transition named `os-app` (index.css). The app panel
+  // carries the name while open; the icon borrows it for the one transition.
+  // Without view transitions, or with reduced motion, the screen just swaps.
+  const swap = (next: OSAppDef | null, icon: HTMLElement | null) => {
+    setEntered(true);
+    if (typeof document.startViewTransition !== "function" || prefersReducedMotion()) {
+      setOpenApp(next);
+      return;
+    }
+    const closing = openApp;
+    if (next && icon) icon.style.viewTransitionName = "os-app";
+    let target: HTMLElement | null = null;
+    const vt = document.startViewTransition(() => {
+      if (icon) icon.style.viewTransitionName = "";
+      flushSync(() => setOpenApp(next));
+      if (!next && closing) {
+        target = document.querySelector<HTMLElement>(
+          `[data-app-icon="${closing.id}"]`
+        );
+        if (target) target.style.viewTransitionName = "os-app";
+      }
+    });
+    // A skipped transition (hidden tab, another one starting) rejects
+    // `ready`; the swap itself still happens, so there is nothing to handle.
+    vt.ready.catch(() => undefined);
+    vt.finished.finally(() => {
+      if (target) target.style.viewTransitionName = "";
+    });
+  };
+
+  const handleOpen = (app: OSAppDef, icon: HTMLElement) => {
     if (app.isExternalLink) {
       window.open(profile.resumeUrl, "_blank", "noopener,noreferrer");
       return;
     }
-    setOpenApp(app);
+    swap(app, icon);
   };
 
   const time = now.toLocaleTimeString([], {
@@ -38,22 +85,33 @@ export default function MobileOS({
   const OpenAppComponent = openApp?.Component;
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#1B1C1F] text-white">
+    // data-os-root: App.tsx waits for it before a view transition captures
+    // the new view.
+    <div
+      data-os-root
+      className="fixed inset-0 flex flex-col overflow-hidden bg-sheet text-sheet-ink"
+    >
       {/* Status bar — h-12 so its controls can reach the 44px touch minimum */}
-      <div className="relative z-20 flex shrink-0 items-center justify-between px-4 h-12 text-xs font-mono bg-black/30">
-        <span>{time}</span>
+      <div className="relative z-20 flex shrink-0 items-center justify-between px-4 h-12 border-b border-sheet-line/30">
+        <span className="font-mono text-xs">{time}</span>
         <div className="flex items-center gap-2">
           <button
             onClick={onOpenPalette}
             aria-label="Open command palette"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            className={cn(
+              "flex size-11 items-center justify-center rounded-xs border border-sheet-line/50 hover:border-accent-fill transition-colors duration-150",
+              SHEET_FOCUS
+            )}
           >
             <Search size={14} aria-hidden />
           </button>
           <button
             onClick={onExit}
             aria-label="Exit mobile view"
-            className="flex h-11 items-center gap-1.5 px-4 rounded-full bg-white/15 hover:bg-white/25 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            className={cn(
+              "flex h-11 items-center gap-1.5 px-4 rounded-xs border border-sheet-line/50 text-xs font-medium hover:border-accent-fill transition-colors duration-150",
+              SHEET_FOCUS
+            )}
           >
             <Monitor size={14} aria-hidden />
             Exit
@@ -62,12 +120,18 @@ export default function MobileOS({
       </div>
 
       {openApp ? (
-        <div className="absolute inset-x-0 top-12 bottom-0 z-10 flex flex-col bg-canvas text-ink">
+        <div
+          className="absolute inset-x-0 top-12 bottom-0 z-10 flex flex-col bg-canvas text-ink"
+          style={{ viewTransitionName: "os-app" }}
+        >
           <header className="flex items-center gap-1 px-2 h-12 shrink-0 border-b border-line bg-surface">
             <button
-              onClick={() => setOpenApp(null)}
+              onClick={() => swap(null, null)}
               aria-label="Back to home screen"
-              className="p-3 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              className={cn(
+                "flex size-11 items-center justify-center rounded-xs text-muted hover:text-ink transition-colors duration-150",
+                FOCUS_RING
+              )}
             >
               <ChevronLeft size={20} />
             </button>
@@ -88,21 +152,29 @@ export default function MobileOS({
           {/* Home screen clock */}
           <div className="text-center mt-10 mb-8">
             <p className="font-mono text-5xl font-semibold">{time}</p>
-            {/* The wallpaper is dark in both themes, so the wordmark takes the
+            {/* The sheet is dark in both themes, so the wordmark takes the
                 dark-theme accent rather than light mode's darker amber. */}
-            <Wordmark className="mt-2 block text-base text-white/90 [--c-accent:255_181_71]" />
+            <Wordmark className="mt-2 block text-base text-sheet-ink [--c-accent:255_181_71]" />
           </div>
 
           {/* App grid */}
           <div className="grid grid-cols-4 gap-x-2 gap-y-6 px-6 max-w-md w-full mx-auto">
-            {OS_APPS.map((app) => (
+            {OS_APPS.map((app, i) => (
               <button
                 key={app.id}
-                onClick={() => handleOpen(app)}
-                className="flex flex-col items-center gap-1.5 group"
+                data-app-icon={app.id}
+                onClick={(e) => handleOpen(app, e.currentTarget)}
+                className={cn("group flex flex-col items-center gap-1.5 rounded-xs", SHEET_FOCUS)}
               >
-                <span className="flex items-center justify-center w-14 h-14 rounded-xl bg-white/10 group-hover:bg-white/20 transition-colors">
-                  {app.icon}
+                <span
+                  style={{ "--d": i } as CSSProperties}
+                  className={cn(
+                    "on-sheet trace-frame flex size-14 items-center justify-center transition-colors duration-150",
+                    ICON_ACTIVE,
+                    !entered && "assemble"
+                  )}
+                >
+                  <span className="assemble-body">{app.icon}</span>
                 </span>
                 <span className="text-xs">{app.label}</span>
               </button>
@@ -110,17 +182,26 @@ export default function MobileOS({
           </div>
 
           {/* Dock */}
-          <div className="mt-auto mb-6 mx-auto flex gap-6 px-6 py-3 rounded-xl bg-white/10">
+          <div className="mt-auto mb-6 mx-auto flex gap-6 px-6 py-3 border border-sheet-line/30">
             {OS_APPS
               .filter((a) => DOCK_APP_IDS.includes(a.id))
-              .map((app) => (
+              .map((app, i) => (
                 <button
                   key={app.id}
-                  onClick={() => handleOpen(app)}
+                  onClick={(e) => handleOpen(app, e.currentTarget)}
                   aria-label={app.label}
-                  className="flex items-center justify-center w-12 h-12 rounded-xl bg-white/10 hover:bg-white/20 transition-colors"
+                  className={cn("group rounded-xs", SHEET_FOCUS)}
                 >
-                  {app.icon}
+                  <span
+                    style={{ "--d": OS_APPS.length + i } as CSSProperties}
+                    className={cn(
+                      "on-sheet trace-frame flex size-12 items-center justify-center transition-colors duration-150",
+                      ICON_ACTIVE,
+                      !entered && "assemble"
+                    )}
+                  >
+                    <span className="assemble-body">{app.icon}</span>
+                  </span>
                 </button>
               ))}
           </div>

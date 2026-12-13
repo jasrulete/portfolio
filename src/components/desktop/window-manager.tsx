@@ -35,8 +35,18 @@ export interface OpenWindowOptions {
   height?: number;
 }
 
+/**
+ * A window's way out: it animates into its desktop icon (on close) or its
+ * taskbar button (on minimize) and resolves when done, or at once under
+ * reduced motion. Window.tsx registers one per window.
+ */
+export type WindowExit = (to: "icon" | "taskbar") => Promise<void>;
+
 interface WindowManagerContextValue {
   windows: WindowState[];
+  /** The topmost window that is not minimized, if any. */
+  activeId: string | null;
+  registerExit: (id: string, exit: WindowExit) => () => void;
   openWindow: (opts: OpenWindowOptions) => void;
   closeWindow: (id: string) => void;
   focusWindow: (id: string) => void;
@@ -120,11 +130,37 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const closeWindow = useCallback((id: string) => {
-    const opener = windowsRef.current.find((w) => w.id === id)?.opener;
-    setWindows((prev) => prev.filter((w) => w.id !== id));
-    if (opener && document.contains(opener)) opener.focus();
+  const exitsRef = useRef(new Map<string, WindowExit>());
+  const leavingRef = useRef(new Set<string>());
+
+  const registerExit = useCallback((id: string, exit: WindowExit) => {
+    exitsRef.current.set(id, exit);
+    return () => {
+      if (exitsRef.current.get(id) === exit) exitsRef.current.delete(id);
+    };
   }, []);
+
+  // Plays a window's exit, once: a second click on close or minimize while
+  // it is already leaving does nothing (returns null).
+  const runExit = useCallback((id: string, to: "icon" | "taskbar") => {
+    if (leavingRef.current.has(id)) return null;
+    leavingRef.current.add(id);
+    const exit = exitsRef.current.get(id);
+    return (exit ? exit(to) : Promise.resolve()).finally(() =>
+      leavingRef.current.delete(id)
+    );
+  }, []);
+
+  const closeWindow = useCallback(
+    (id: string) => {
+      runExit(id, "icon")?.then(() => {
+        const opener = windowsRef.current.find((w) => w.id === id)?.opener;
+        setWindows((prev) => prev.filter((w) => w.id !== id));
+        if (opener && document.contains(opener)) opener.focus();
+      });
+    },
+    [runExit]
+  );
 
   const focusWindow = useCallback((id: string) => {
     zRef.current += 1;
@@ -134,16 +170,25 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const minimizeWindow = useCallback((id: string) => {
-    const win = windowsRef.current.find((w) => w.id === id);
-    const willMinimize = win ? !win.minimized : false;
-    setWindows((prev) =>
-      prev.map((w) => (w.id === id ? { ...w, minimized: !w.minimized } : w))
-    );
-    if (willMinimize && win?.opener && document.contains(win.opener)) {
-      win.opener.focus();
-    }
-  }, []);
+  const minimizeWindow = useCallback(
+    (id: string) => {
+      const win = windowsRef.current.find((w) => w.id === id);
+      if (!win) return;
+      if (win.minimized) {
+        setWindows((prev) =>
+          prev.map((w) => (w.id === id ? { ...w, minimized: false } : w))
+        );
+        return;
+      }
+      runExit(id, "taskbar")?.then(() => {
+        setWindows((prev) =>
+          prev.map((w) => (w.id === id ? { ...w, minimized: true } : w))
+        );
+        if (win.opener && document.contains(win.opener)) win.opener.focus();
+      });
+    },
+    [runExit]
+  );
 
   const toggleMaximize = useCallback((id: string) => {
     setWindows((prev) =>
@@ -212,10 +257,17 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  let active: WindowState | null = null;
+  for (const w of windows) {
+    if (!w.minimized && (!active || w.zIndex > active.zIndex)) active = w;
+  }
+
   return (
     <WindowManagerContext.Provider
       value={{
         windows,
+        activeId: active?.id ?? null,
+        registerExit,
         openWindow,
         closeWindow,
         focusWindow,

@@ -38,7 +38,7 @@ export function StackBlock({
                 ? countProjectsUsingSkill(item)
                 : 0;
               const chipClass =
-                "text-sm px-3 py-1.5 rounded-md border transition-colors duration-150";
+                "text-sm px-3 py-1.5 rounded-xs border transition-colors duration-150";
 
               if (projectCount > 0 && onSkillSelect) {
                 return (

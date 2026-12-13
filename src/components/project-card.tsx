@@ -1,10 +1,10 @@
 // project-card.tsx
 //
-// The three ways a project renders in Selected work, picked by its `tier` in
-// profile.ts: one large feature tile, smaller tiles, and plain list rows.
-// Every form keeps the full case study behind a native <details>, so the
-// detail stays in the DOM for crawlers and screen readers while the page
-// stays scannable. See docs/brand.md §6.
+// The two ways a project renders in Selected work, picked by its `tier` in
+// profile.ts: a drawing sheet (the feature, with its facts and callouts, and
+// the tiles), and a plain list row. Every form keeps the full case study
+// behind a native <details>, so the detail stays in the DOM for crawlers and
+// screen readers while the page stays scannable. See docs/brand.md §6.
 
 import { useState } from "react";
 import kitchen_line from "../assets/kitchen-line.jpg";
@@ -14,6 +14,7 @@ import shelfstock from "../assets/shelfstock.jpg";
 import { cn } from "../../lib/utils";
 import { profile } from "../data/profile";
 import { FOCUS_RING } from "./focus-ring";
+import { SHEET } from "./sheet";
 
 export type Project = (typeof profile.projects)[number];
 
@@ -24,47 +25,108 @@ const projectImages: Record<string, string> = {
   "Kitchen Line Supply (Shopify Theme)": kitchen_line,
 };
 
-const TILE =
-  "card-enter bg-surface border border-line rounded-lg overflow-hidden flex flex-col hover:border-accent/60 has-focus-visible:border-accent/60 transition-colors duration-150";
+/** "Sheet 2 of 4", as in a drawing's title block. */
+export function SheetNumber({ sheet, of }: { sheet: number; of: number }) {
+  return (
+    <p className="font-mono text-xs text-muted">
+      Sheet {sheet} of {of}
+    </p>
+  );
+}
 
-/** The one large tile: screenshot, summary and the facts that prove it. */
-export function FeatureTile({
+/**
+ * Where a feature fact's leader line lands on its screenshot, in percent of
+ * the image (every screenshot is 1280×769). Only a fact whose subject is
+ * visible in the screenshot gets one; the rest sit in the row unannotated.
+ */
+const CALLOUTS: Record<string, Record<string, { x: number; y: number }>> = {
+  ShelfStock: {
+    // The search box.
+    "search on 40k rows": { x: 14, y: 55.8 },
+    // The "3 left" stock count, which the row-locked checkout keeps true.
+    "API tests": { x: 59, y: 19 },
+  },
+};
+
+/**
+ * A project as a drawing sheet: the screenshot on one side, the words on the
+ * other. The feature's facts sit under its screenshot like a drawing's
+ * annotations, each joined by a leader line to the thing it measures (from
+ * md up; on a phone they are a plain row). Only the feature has facts.
+ */
+export function ProjectSheet({
   project,
+  sheet,
+  of,
   priority = false,
 }: {
   project: Project;
+  sheet: number;
+  of: number;
   priority?: boolean;
 }) {
   const image = projectImages[project.title];
+  const facts =
+    project.tier === "feature" && "facts" in project ? project.facts : [];
+  const callouts = CALLOUTS[project.title] ?? {};
 
   return (
-    <article className={cn(TILE, "md:row-span-2")}>
+    <article data-draw className={SHEET}>
       {image && (
-        // On wide screens the tile is stretched to the height of the two tiles
-        // beside it, so the screenshot takes up the slack, not the text block.
-        <div className="relative aspect-video md:aspect-auto md:min-h-64 md:grow border-b border-line">
-          <ProjectImage src={image} priority={priority} />
+        <div className="border-b border-line @3xl:border-b-0 @3xl:border-r">
+          <div className="relative aspect-1280/769 overflow-hidden">
+            <ProjectImage src={image} priority={priority} className="develop" />
+            {facts.map((fact) => {
+              const at = callouts[fact.label];
+              if (!at) return null;
+              return (
+                <span key={fact.label} aria-hidden className="hidden md:block">
+                  <span
+                    className="leader absolute bottom-0 w-px bg-accent-fill shadow-[0_0_0_1px_rgb(13_36_56/0.55)]"
+                    style={{ left: `${at.x}%`, top: `calc(${at.y}% + 7px)` }}
+                  />
+                  <span
+                    className="leader-dot absolute size-3.5 rounded-full border-2 border-accent-fill shadow-[0_0_0_1.5px_rgb(13_36_56/0.85)]"
+                    style={{ left: `calc(${at.x}% + 0.5px)`, top: `${at.y}%` }}
+                  />
+                </span>
+              );
+            })}
+          </div>
+          {facts.length > 0 && (
+            // Value above label, no separator glyphs: three facts, not a
+            // "A · B · C" meta string. Annotated facts hang from their
+            // leader's x; on a phone `left` does nothing and they flow as a
+            // row.
+            <dl className="relative flex flex-wrap gap-x-8 gap-y-3 px-5 py-5 sm:px-6 md:h-18 md:p-0">
+              {facts.map((fact) => {
+                const at = callouts[fact.label];
+                return (
+                  <div
+                    key={fact.label}
+                    style={at ? { left: `${at.x}%` } : undefined}
+                    className={cn(
+                      "flex flex-col-reverse md:absolute md:top-0 md:pt-3",
+                      at ? "md:border-l md:border-accent md:pl-3" : "md:right-6",
+                    )}
+                  >
+                    <dt className="text-xs text-muted">{fact.label}</dt>
+                    <dd className="font-mono text-lg text-ink">{fact.value}</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          )}
         </div>
       )}
       <div className="p-5 sm:p-6 flex flex-col">
-        <h3 className="text-xl font-semibold tracking-tight text-ink">
+        <SheetNumber sheet={sheet} of={of} />
+        <h3 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-ink">
           {project.title}
         </h3>
         <p className="mt-2 max-w-prose text-muted leading-relaxed">
           {project.summary}
         </p>
-        {"facts" in project && (
-          // Value above label, no separator glyphs: three facts, not a
-          // "A · B · C" meta string.
-          <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
-            {project.facts.map((fact) => (
-              <div key={fact.label} className="flex flex-col-reverse">
-                <dt className="text-xs text-muted">{fact.label}</dt>
-                <dd className="font-mono text-lg text-ink">{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
         <ProjectLinks project={project} className="mt-5" />
         <CaseStudyDisclosure project={project} />
       </div>
@@ -72,35 +134,13 @@ export function FeatureTile({
   );
 }
 
-/** A smaller tile for projects with a screenshot but less to show up front. */
-export function ProjectTile({ project }: { project: Project }) {
-  const image = projectImages[project.title];
-
-  return (
-    <article className={TILE}>
-      {image && (
-        <div className="relative h-32 border-b border-line">
-          <ProjectImage src={image} priority={false} />
-        </div>
-      )}
-      <div className="p-5 flex flex-col grow">
-        <h3 className="text-lg font-semibold tracking-tight text-ink">
-          {project.title}
-        </h3>
-        <p className="mt-1.5 text-sm text-muted leading-relaxed">
-          {project.summary}
-        </p>
-        <ProjectLinks project={project} className="mt-4" />
-        <CaseStudyDisclosure project={project} />
-      </div>
-    </article>
-  );
-}
-
-/** A plain row for research and smaller projects. */
+/**
+ * A plain row for research and smaller projects. No scroll motion: a surface
+ * band wipes in under the row on hover or keyboard focus (`row-band`).
+ */
 export function ProjectRow({ project }: { project: Project }) {
   return (
-    <article className="py-4 border-b border-line">
+    <article className="row-band py-4 border-b border-line">
       <div className="grid gap-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] md:gap-6">
         <h4 className="font-semibold text-ink">{project.title}</h4>
         <p className="text-sm text-muted leading-relaxed">{project.summary}</p>
@@ -191,7 +231,7 @@ function TagList({
       {tags.map((tag) => (
         <li
           key={tag}
-          className="font-mono text-xs text-muted border border-line rounded-sm px-2 py-1"
+          className="font-mono text-xs text-muted border border-line rounded-xs px-2 py-1"
         >
           {tag}
         </li>
@@ -208,7 +248,15 @@ function TagList({
 const SHOT_WIDTH = 1280;
 const SHOT_HEIGHT = 769;
 
-function ProjectImage({ src, priority }: { src: string; priority: boolean }) {
+function ProjectImage({
+  src,
+  priority,
+  className,
+}: {
+  src: string;
+  priority: boolean;
+  className?: string;
+}) {
   const [loaded, setLoaded] = useState(false);
 
   return (
@@ -228,8 +276,9 @@ function ProjectImage({ src, priority }: { src: string; priority: boolean }) {
           if (el?.complete) setLoaded(true);
         }}
         className={cn(
-          "absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-200",
+          "absolute inset-0 w-full h-full object-cover transition-opacity duration-200",
           loaded ? "opacity-100" : "opacity-0",
+          className,
         )}
       />
     </>

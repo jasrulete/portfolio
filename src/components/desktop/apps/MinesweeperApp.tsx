@@ -162,7 +162,7 @@ export default function MinesweeperApp() {
           type="button"
           onClick={() => setFlagMode((f) => !f)}
           aria-pressed={flagMode}
-          className={`px-3 py-1 rounded-full text-xs font-bold border transition-colors ${
+          className={`px-3 py-1 rounded-xs text-xs font-bold border transition-colors ${
             flagMode
               ? "bg-accent-fill text-on-accent border-accent-fill"
               : "border-muted text-muted"
@@ -173,7 +173,7 @@ export default function MinesweeperApp() {
         <button
           type="button"
           onClick={reset}
-          className="px-3 py-1 rounded-full bg-accent-fill hover:opacity-90 text-on-accent text-xs font-bold"
+          className="px-3 py-1 rounded-xs bg-accent-fill hover:opacity-90 text-on-accent text-xs font-bold"
         >
           Reset
         </button>
@@ -204,7 +204,7 @@ export default function MinesweeperApp() {
                 toggleFlag(r, c);
               }}
               aria-label={`Cell ${r + 1},${c + 1}`}
-              className={`w-11 h-11 rounded text-sm font-mono font-bold flex items-center justify-center transition-colors ${
+              className={`w-11 h-11 rounded-xs text-sm font-mono font-bold flex items-center justify-center transition-colors ${
                 cell.revealed
                   ? cell.mine
                     ? "bg-red-600 text-white"

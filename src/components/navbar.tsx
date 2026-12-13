@@ -35,7 +35,12 @@ export default function Navbar({
   return (
     <nav className="sticky top-0 z-50 bg-canvas/95 border-b border-line">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
+        {/* One wireframe box for the first-visit intro (index.css). */}
+        <div
+          data-draft="Navigation"
+          style={{ "--d": 0 } as React.CSSProperties}
+          className="flex justify-between items-center h-16"
+        >
           <a href="#home" className={cn("rounded-sm text-lg text-ink", FOCUS_RING)}>
             <Wordmark />
           </a>
@@ -48,7 +53,7 @@ export default function Navbar({
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "relative px-3 py-2.5 text-sm font-medium rounded-md transition-colors duration-150",
+                  "relative px-3 py-2.5 text-sm font-medium rounded-xs transition-colors duration-150",
                   FOCUS_RING,
                   activeSection === link.id
                     ? "text-accent"
@@ -66,7 +71,7 @@ export default function Navbar({
                 type="button"
                 onClick={onOpenOs}
                 className={cn(
-                  "ml-3 px-3 py-2 rounded-md border border-line text-sm font-medium text-ink hover:border-accent transition-colors duration-150",
+                  "ml-3 px-3 py-2 rounded-xs border border-draft text-sm font-medium text-ink hover:border-accent transition-colors duration-150",
                   FOCUS_RING,
                 )}
               >
@@ -77,7 +82,7 @@ export default function Navbar({
               href={profile.resumeUrl}
               download="Jeric-Rulete_Resume.pdf"
               className={cn(
-                "px-3 py-2.5 rounded-md text-sm font-medium text-muted hover:text-ink transition-colors duration-150",
+                "px-3 py-2.5 rounded-xs text-sm font-medium text-muted hover:text-ink transition-colors duration-150",
                 FOCUS_RING,
               )}
             >
@@ -89,7 +94,7 @@ export default function Navbar({
                 onClick={onOpenPalette}
                 aria-label="Open command palette"
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-2 rounded-md border border-line text-muted hover:text-ink transition-colors duration-150",
+                  "flex items-center gap-1.5 px-2.5 py-2 rounded-xs border border-draft text-muted hover:text-ink transition-colors duration-150",
                   FOCUS_RING,
                 )}
               >
@@ -106,7 +111,7 @@ export default function Navbar({
               type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className={cn(
-                "p-2.5 rounded-md text-ink hover:bg-surface transition-colors duration-150",
+                "p-2.5 rounded-xs text-ink hover:bg-surface transition-colors duration-150",
                 FOCUS_RING,
               )}
               aria-label="Toggle menu"
@@ -131,7 +136,7 @@ export default function Navbar({
               key={link.href}
               href={link.href}
               className={cn(
-                "block px-3 py-2.5 rounded-md transition-colors duration-150",
+                "block px-3 py-2.5 rounded-xs transition-colors duration-150",
                 FOCUS_RING,
                 activeSection === link.id
                   ? "bg-surface text-accent"
@@ -151,7 +156,7 @@ export default function Navbar({
                   onOpenOs();
                 }}
                 className={cn(
-                  "px-3 py-3 rounded-md border border-line text-sm font-medium text-ink",
+                  "px-3 py-3 rounded-xs border border-draft text-sm font-medium text-ink",
                   FOCUS_RING,
                 )}
               >
@@ -163,7 +168,7 @@ export default function Navbar({
               download="Jeric-Rulete_Resume.pdf"
               onClick={() => setIsMenuOpen(false)}
               className={cn(
-                "px-3 py-3 rounded-md border border-line text-center text-sm font-medium text-ink",
+                "px-3 py-3 rounded-xs border border-draft text-center text-sm font-medium text-ink",
                 FOCUS_RING,
               )}
             >
@@ -188,7 +193,7 @@ function DarkModeToggle({
       type="button"
       onClick={onToggle}
       className={cn(
-        "p-2.5 rounded-md text-muted hover:text-ink transition-colors duration-150",
+        "p-2.5 rounded-xs text-muted hover:text-ink transition-colors duration-150",
         FOCUS_RING,
       )}
       aria-label="Toggle dark mode"

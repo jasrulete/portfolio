@@ -9,6 +9,7 @@
   --color-canvas: rgb(var(--c-canvas));
   --color-surface: rgb(var(--c-surface));
   --color-line: rgb(var(--c-line));
+  --color-draft: rgb(var(--c-draft));
   --color-ink: rgb(var(--c-ink));
   --color-muted: rgb(var(--c-muted));
   --color-accent: rgb(var(--c-accent));
@@ -24,6 +25,19 @@
   --font-mono:
     'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     'Liberation Mono', 'Courier New', monospace;
+
+  /* The OS wallpaper and every surface that stays cyanotype in both themes
+     (the desktop sheet, the phone home screen, the OS-mode preview). */
+  --color-sheet: #0d2438;
+  /* Text, secondary text and linework on the sheet: the dark theme's ink,
+     muted and draft, fixed so they hold in light mode too. */
+  --color-sheet-ink: #eaf1f7;
+  --color-sheet-muted: #a2b7ca;
+  --color-sheet-line: #6f95b8;
+
+  /* The one easing for arrivals: a fast start that settles, like a pen
+     lifting at the end of a stroke. */
+  --ease-draft: cubic-bezier(0.16, 1, 0.3, 1);
 
   --animate-bounce: bounce 1s infinite;
   --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -66,14 +80,18 @@
 }
 
 /* Brand tokens (docs/brand.md). Space-separated RGB channels, wrapped as
-   `rgb(var(--c-x))` in the @theme inline block above. Light is the base set;
-   `.dark` (toggled on App.tsx's wrapper) overrides it. */
+   `rgb(var(--c-x))` in the @theme inline block above. Light is the base set
+   (the whiteprint: a white sheet with blue-black linework); `.dark`, toggled
+   on App.tsx's wrapper, overrides it with the cyanotype. `draft` is the
+   linework colour for drawn frames, callouts and the intro's wireframe; it
+   clears 4.3:1 on canvas in both themes. */
 :root {
-  --c-canvas: 250 250 249; /* #FAFAF9 */
+  --c-canvas: 245 248 250; /* #F5F8FA */
   --c-surface: 255 255 255; /* #FFFFFF */
-  --c-line: 228 228 226; /* #E4E4E2 */
-  --c-ink: 21 21 21; /* #151515 */
-  --c-muted: 95 99 104; /* #5F6368 */
+  --c-line: 214 224 233; /* #D6E0E9 */
+  --c-draft: 91 120 149; /* #5B7895 */
+  --c-ink: 15 38 59; /* #0F263B */
+  --c-muted: 76 97 118; /* #4C6176 */
   --c-accent: 154 91 0; /* #9A5B00, readable amber on light */
   --c-accent-fill: 255 181 71; /* #FFB547 */
   --c-on-accent: 30 20 4; /* #1E1404 */
@@ -81,11 +99,12 @@
 }
 
 .dark {
-  --c-canvas: 16 17 19; /* #101113 */
-  --c-surface: 23 24 27; /* #17181B */
-  --c-line: 38 40 44; /* #26282C */
-  --c-ink: 236 236 236; /* #ECECEC */
-  --c-muted: 154 157 163; /* #9A9DA3 */
+  --c-canvas: 13 36 56; /* #0D2438 */
+  --c-surface: 18 44 67; /* #122C43 */
+  --c-line: 33 64 92; /* #21405C */
+  --c-draft: 111 149 184; /* #6F95B8 */
+  --c-ink: 234 241 247; /* #EAF1F7 */
+  --c-muted: 162 183 202; /* #A2B7CA */
   --c-accent: 255 181 71; /* #FFB547 */
   --c-accent-fill: 255 181 71; /* #FFB547 */
   --c-on-accent: 30 20 4; /* #1E1404 */
@@ -141,28 +160,580 @@ summary::-webkit-details-marker {
   color: #1e1404;
 }
 
-/* The one trend adopted on purpose: a CSS-native scroll-driven entrance for
-   the project cards, and nothing else. Both gates matter — the un-animated
-   state is the *final* state, so a browser without `animation-timeline`, a
-   reduced-motion visitor, and a client with no CSS all see finished cards by
-   construction. No JavaScript, no IntersectionObserver, no opacity-0 start. */
+/* Browser surfaces carry the drawing too: the caret is the redline amber and
+   the page scrollbar is drawn in linework. `html.theme-dark` is set by
+   App.tsx, because the `.dark` token wrapper sits below <html>. */
+input,
+textarea {
+  caret-color: rgb(var(--c-accent));
+}
+
+html {
+  scrollbar-color: #5b7895 #f5f8fa;
+}
+
+html.theme-dark {
+  scrollbar-color: #6f95b8 #0d2438;
+}
+
+/* ------------------------------------------------------------------------
+   THE DRAWING (docs/brand.md §6 and §7)
+
+   Everything here lives in @layer components so Tailwind utilities on the
+   same element still win (unlayered CSS beats every utility).
+
+   One rule holds for every scroll-driven piece below, as it did for the old
+   card entrance: the un-animated state is the finished state. A browser
+   without `animation-timeline`, a reduced-motion visitor and a client with
+   no JavaScript all see a fully drawn page. Elements already on screen when
+   the page loads get `data-drawn` (App.tsx), which switches their scroll
+   animation off, so nothing rests half drawn at the fold.
+   ------------------------------------------------------------------------ */
+@layer components {
+  /* A drawn frame: four 1px lines whose ends overshoot each corner by 6px,
+     the way construction lines do on a drafting sheet. ::before carries the
+     top and bottom edges, ::after the sides. Keep `overflow: hidden` off the
+     framed element itself or the overshoot is clipped. */
+  .drafted {
+    position: relative;
+  }
+
+  .drafted::before,
+  .drafted::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    transition: border-color 150ms ease-out;
+  }
+
+  .drafted::before {
+    inset: 0 -6px;
+    border-block: 1px solid rgb(var(--c-draft) / 0.6);
+  }
+
+  .drafted::after {
+    inset: -6px 0;
+    border-inline: 1px solid rgb(var(--c-draft) / 0.6);
+  }
+
+  /* A frame the visitor can act inside: hover or keyboard focus redlines it. */
+  @media (hover: hover) {
+    .drafted-hover:hover::before,
+    .drafted-hover:hover::after {
+      border-color: rgb(var(--c-accent));
+    }
+  }
+
+  .drafted-hover:has(:focus-visible)::before,
+  .drafted-hover:has(:focus-visible)::after {
+    border-color: rgb(var(--c-accent));
+  }
+
+  /* A frame drawn as four growing edges (top, right, bottom, left), used
+     where the stroke itself is animated on mount: the OS icons and the
+     OS-mode preview's windows. At rest it is simply a 1px box. */
+  .trace-frame {
+    position: relative;
+    /* Override per element (inline style or a class) for frames on the
+       cyanotype sheet, which keep light linework in both themes. */
+    --trace-c: rgb(var(--c-draft));
+  }
+
+  .trace-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--trace-c), var(--trace-c)) top left / 100% 1px no-repeat,
+      linear-gradient(var(--trace-c), var(--trace-c)) top right / 1px 100% no-repeat,
+      linear-gradient(var(--trace-c), var(--trace-c)) bottom right / 100% 1px no-repeat,
+      linear-gradient(var(--trace-c), var(--trace-c)) bottom left / 1px 100% no-repeat;
+  }
+
+  /* Linework on the cyanotype sheet (the OS wallpaper and its preview). */
+  .on-sheet {
+    --trace-c: rgb(169 195 218);
+  }
+
+  /* The double rule under a section title: a heavy line over a light one,
+     as on a drawing's title strip. */
+  .heading-rule {
+    display: block;
+    height: 5px;
+    border-top: 2px solid rgb(var(--c-draft));
+    border-bottom: 1px solid rgb(var(--c-draft) / 0.5);
+    transform-origin: left;
+  }
+
+  /* Project callouts on the feature screenshot: a leader line rising from the
+     fact below the image to a ring on the thing it measures. */
+  .leader {
+    transform-origin: bottom;
+  }
+
+  .leader-dot {
+    translate: -50% -50%;
+  }
+
+  /* The experience spine: a faint track, a drawn line over it, and one node
+     per role that fills to ink as the role scrolls past. */
+  .spine-seg {
+    transform-origin: top;
+  }
+
+  .spine-node {
+    translate: -50% 0;
+    background-color: rgb(var(--c-ink));
+    border-color: rgb(var(--c-ink));
+  }
+
+  /* List rows: a surface band wipes in under the row on hover or focus. */
+  .row-band {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .row-band::before {
+    content: "";
+    position: absolute;
+    inset: 0 -0.75rem;
+    z-index: -1;
+    background: rgb(var(--c-surface));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 320ms var(--ease-draft);
+  }
+
+  @media (hover: hover) {
+    .row-band:hover::before {
+      transform: none;
+    }
+  }
+
+  .row-band:has(:focus-visible)::before {
+    transform: none;
+  }
+
+  /* The intro's wireframe extras: an X through the photo box and bars where
+     the heading's lines will be. Present in the DOM, shown only while the
+     intro plays. */
+  .draft-fill {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------------
+   THE SHEET STACK (projects-section.tsx)
+
+   On the classic page, on a screen wide and tall enough for a whole sheet,
+   each Selected work sheet pins under the navbar and the next one slides
+   over it, a little lower, like drawings laid on a table; the covered sheet
+   steps back. Two exits keep every word reachable: a sheet with its case
+   study open stops pinning (projects-section.tsx follows it), and a sheet
+   holding keyboard focus comes to the front. STACK_QUERY in
+   projects-section.tsx mirrors the media query.
+   ------------------------------------------------------------------------ */
+@media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+  .sheet-stack > .sheet {
+    position: sticky;
+    top: calc(5rem + var(--i) * 0.75rem);
+    scroll-margin-top: 5rem;
+  }
+
+  .sheet-stack > .sheet:has(details[open]) {
+    position: relative;
+  }
+
+  .sheet-stack > .sheet:focus-within {
+    z-index: 1;
+  }
+
+  /* Each sheet names its own view timeline (`--name`, set inline), and the
+     sheet before it steps back on that timeline (`--next`) over the last
+     14rem of its climb, ending as it pins. The last sheet is never covered.
+     Without timeline-scope the sheets still stack, they just don't step
+     back. */
+  @supports (timeline-scope: --a) and (animation-timeline: view()) {
+    .sheet-stack {
+      timeline-scope: --sheet-0, --sheet-1, --sheet-2, --sheet-3, --sheet-4,
+        --sheet-5;
+    }
+
+    .sheet-stack > .sheet {
+      view-timeline: var(--name) block;
+    }
+
+    .sheet-stack > .sheet:not(:last-child) > * {
+      transform-origin: 50% 0;
+      animation: step-back linear both;
+      animation-timeline: var(--next);
+      animation-range:
+        cover calc(100vh - 19rem - (var(--i) + 1) * 0.75rem)
+        cover calc(100vh - 5rem - (var(--i) + 1) * 0.75rem);
+    }
+  }
+}
+
+@keyframes step-back {
+  to {
+    scale: 0.96;
+  }
+}
+
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes draw-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* A screenshot comes in as a cyanotype print, top to bottom, then develops
+   into colour. */
+@keyframes develop {
+  from {
+    clip-path: inset(0 0 100% 0);
+    filter: grayscale(1) sepia(0.6) hue-rotate(170deg) saturate(2.2) brightness(0.75);
+  }
+  55% {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0);
+    filter: none;
+  }
+}
+
+@keyframes dot-in {
+  from {
+    scale: 0;
+  }
+}
+
+@keyframes node-fill {
+  from {
+    background-color: rgb(var(--c-canvas));
+    border-color: rgb(var(--c-draft));
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Four edges in drawing order: top left-to-right, right top-to-bottom,
+   bottom right-to-left, left bottom-to-top. */
+@keyframes trace {
+  0% {
+    background-size: 0 1px, 1px 0, 0 1px, 1px 0;
+  }
+  30% {
+    background-size: 100% 1px, 1px 0, 0 1px, 1px 0;
+  }
+  50% {
+    background-size: 100% 1px, 1px 100%, 0 1px, 1px 0;
+  }
+  80% {
+    background-size: 100% 1px, 1px 100%, 100% 1px, 1px 0;
+  }
+  100% {
+    background-size: 100% 1px, 1px 100%, 100% 1px, 1px 100%;
+  }
+}
+
+/* Scroll-driven drawing. Each `[data-draw]` element names a view timeline
+   that its frame and its parts share, so a tile's frame, screenshot and
+   callouts run in one sequence. Every range finishes within a few hundred
+   pixels of entry: a skimmer never meets a half-drawn tile. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .card-enter {
-      animation: card-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 40%;
+    [data-draw] {
+      view-timeline: --draw block;
     }
-    @keyframes card-in {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: none;
-      }
+
+    [data-draw]:not([data-drawn]).drafted::before,
+    [data-draw]:not([data-drawn]) .heading-rule {
+      animation: draw-x linear both;
+      animation-timeline: --draw;
+      animation-range: entry 0% entry 160px;
     }
+
+    [data-draw]:not([data-drawn]).drafted::before {
+      transform-origin: left;
+    }
+
+    [data-draw]:not([data-drawn]).drafted::after {
+      transform-origin: top;
+      animation: draw-y linear both;
+      animation-timeline: --draw;
+      animation-range: entry 0% entry 160px;
+    }
+
+    [data-draw]:not([data-drawn]) .develop {
+      animation: develop linear both;
+      animation-timeline: --draw;
+      animation-range: entry 40px entry 280px;
+    }
+
+    [data-draw]:not([data-drawn]) .leader {
+      animation: draw-y linear both;
+      animation-timeline: --draw;
+      animation-range: entry 220px entry 340px;
+    }
+
+    [data-draw]:not([data-drawn]) .leader-dot {
+      animation: dot-in linear both;
+      animation-timeline: --draw;
+      animation-range: entry 320px entry 360px;
+    }
+
+    [data-draw]:not([data-drawn]) .trace-frame::before {
+      animation: trace linear both;
+      animation-timeline: --draw;
+      animation-range: entry 40px entry 240px;
+    }
+
+    [data-draw]:not([data-drawn]) .trace-frame.trace-late::before {
+      animation-range: entry 120px entry 300px;
+    }
+
+    [data-draw]:not([data-drawn]) .trace-body {
+      animation: fade-in linear both;
+      animation-timeline: --draw;
+      animation-range: entry 240px entry 320px;
+    }
+
+    [data-draw]:not([data-drawn]) .spine-seg {
+      animation: draw-y linear both;
+      animation-timeline: --draw;
+      animation-range: cover 15% cover 50%;
+    }
+
+    [data-draw]:not([data-drawn]) .spine-node {
+      animation: node-fill linear both;
+      animation-timeline: --draw;
+      animation-range: cover 18% cover 24%;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------------
+   THE INTRO (src/hooks/use-intro.ts)
+
+   While `.intro` is on the page wrapper, every `[data-draft]` wrapper in the
+   hero and navbar plays the same three beats, staggered by its `--d` index:
+   a plotter traces its box and names it, its content develops in reading
+   order, and the wireframe dissolves. Removing the class (Skip, Esc, any
+   key, click or scroll) drops every element straight to its finished
+   state. Reduced-motion visitors never get the class.
+   ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .intro [data-draft] {
+    position: relative;
+  }
+
+  .intro [data-draft] > :not(.draft-fill) {
+    animation: intro-develop 520ms var(--ease-draft) both;
+    animation-delay: calc(1000ms + var(--d, 0) * 80ms);
+  }
+
+  .intro [data-draft]::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    pointer-events: none;
+    --trace-c: rgb(var(--c-draft));
+    background:
+      linear-gradient(var(--trace-c), var(--trace-c)) top left / 100% 1px no-repeat,
+      linear-gradient(var(--trace-c), var(--trace-c)) top right / 1px 100% no-repeat,
+      linear-gradient(var(--trace-c), var(--trace-c)) bottom right / 100% 1px no-repeat,
+      linear-gradient(var(--trace-c), var(--trace-c)) bottom left / 1px 100% no-repeat;
+    animation:
+      trace 560ms cubic-bezier(0.65, 0, 0.35, 1) both,
+      intro-out 420ms ease-out forwards;
+    animation-delay:
+      calc(var(--d, 0) * 90ms),
+      calc(1750ms + var(--d, 0) * 30ms);
+  }
+
+  /* The box's name, top left inside it. The `/ ""` alt text keeps screen
+     readers from announcing it; the first declaration is the fallback for
+     engines that don't support alt text on `content`. */
+  .intro [data-draft]::after {
+    content: attr(data-draft);
+    content: attr(data-draft) / "";
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    padding: 2px 4px;
+    font: 500 11px/1.2 var(--font-sans);
+    color: rgb(var(--c-draft));
+    white-space: nowrap;
+    pointer-events: none;
+    animation: intro-label 1100ms ease both;
+    animation-delay: calc(140ms + var(--d, 0) * 90ms);
+  }
+
+  .intro .draft-fill {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: intro-label 1000ms ease both;
+    animation-delay: calc(320ms + var(--d, 0) * 90ms);
+  }
+
+  .draft-fill--x {
+    background:
+      linear-gradient(
+        to top right,
+        transparent calc(50% - 0.5px),
+        rgb(var(--c-draft)) calc(50% - 0.5px) calc(50% + 0.5px),
+        transparent calc(50% + 0.5px)
+      ),
+      linear-gradient(
+        to bottom right,
+        transparent calc(50% - 0.5px),
+        rgb(var(--c-draft)) calc(50% - 0.5px) calc(50% + 0.5px),
+        transparent calc(50% + 0.5px)
+      );
+  }
+
+  .draft-fill--lines {
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 0.2lh,
+      rgb(var(--c-draft) / 0.35) 0.2lh 0.8lh,
+      transparent 0.8lh 1lh
+    );
+  }
+
+  /* The hero headline rises word by word from its baseline (RiseText) in
+     place of the whole-box develop. Each word is clipped only while it
+     rises, so the finished heading never loses a glyph edge. */
+  /* `:not()` matches the specificity of the develop rule above. */
+  .intro [data-draft] > h1:not(.draft-fill) {
+    animation: none;
+  }
+
+  .intro .rise-word {
+    overflow: visible clip;
+    padding-block: 0.06em 0.18em;
+    margin-block: -0.06em -0.18em;
+  }
+
+  .intro .rise-word > span {
+    animation: rise 640ms var(--ease-draft) both;
+    animation-delay: calc(1000ms + var(--i, 0) * 34ms);
+  }
+
+  /* The build log (IntroLog in intro.tsx): after the prompt, each line
+     develops at its own delay, set inline to match the box it names. */
+  .intro-log p + p {
+    animation: intro-develop 240ms var(--ease-draft) both;
+  }
+
+  /* Over an OS view the intro plays on its own layer, which fades away to
+     reveal the OS once the hero is finished. */
+  .intro-layer-leave {
+    animation: intro-out 360ms ease-in forwards;
+  }
+}
+
+@keyframes intro-develop {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+/* Words are inline blocks at all times, so the line breaks never change
+   when the intro ends. */
+.rise-word,
+.rise-word > span {
+  display: inline-block;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+@keyframes intro-label {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------------
+   OS MODE ENTRANCES (desktop icons, phone home screen)
+
+   Mount-time, not scroll-driven: the icons' frames trace themselves in a
+   capped stagger (`--d` × 24ms, at most about 300ms in all), then the glyph
+   inside develops.
+   ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .assemble.trace-frame::before {
+    animation: trace 460ms cubic-bezier(0.65, 0, 0.35, 1) both;
+    animation-delay: calc(60ms + var(--d, 0) * 24ms);
+  }
+
+  .assemble .assemble-body {
+    animation: intro-develop 420ms var(--ease-draft) both;
+    animation-delay: calc(300ms + var(--d, 0) * 24ms);
+  }
+}
+
+/* ------------------------------------------------------------------------
+   VIEW TRANSITIONS
+
+   `os-sheet` grows the OS-mode preview into the real desktop; `os-app` grows
+   a phone icon into its app. The global reduced-motion backstop below does
+   not match these pseudo-elements, so they carry their own gate (and the
+   JavaScript skips startViewTransition for those visitors anyway).
+   ------------------------------------------------------------------------ */
+::view-transition-group(os-sheet) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--ease-draft);
+}
+
+::view-transition-group(os-app) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-draft);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

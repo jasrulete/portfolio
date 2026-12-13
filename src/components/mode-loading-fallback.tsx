@@ -3,7 +3,7 @@
 // rather than a flash of a different colour.
 export default function ModeLoadingFallback() {
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-[#1B1C1F]">
+    <div className="fixed inset-0 flex items-center justify-center bg-sheet">
       <div className="h-8 w-8 rounded-full bg-white/30 animate-pulse" aria-hidden />
     </div>
   );

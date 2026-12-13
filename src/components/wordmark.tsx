@@ -34,12 +34,12 @@ export function JSquaredIcon({
       className={className}
       aria-hidden
     >
-      <rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="#17181B" stroke="#26282C" />
-      <circle cx="13" cy="8.6" r="1.9" fill="#ECECEC" />
+      <rect x="0.5" y="0.5" width="31" height="31" rx="2" fill="#0D2438" stroke="#6F95B8" />
+      <circle cx="13" cy="8.6" r="1.9" fill="#EAF1F7" />
       <path
         d="M13 13v10.2a3.3 3.3 0 0 1-3.3 3.3H8"
         fill="none"
-        stroke="#ECECEC"
+        stroke="#EAF1F7"
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"

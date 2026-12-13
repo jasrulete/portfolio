@@ -7,9 +7,11 @@ import SectionHeading from "./section-heading";
 type ExperienceItem = (typeof profile.experience)[number];
 
 // A timeline, not cards: date on the left, role on the right, hairlines
-// between. The developer roles get full entries; work marked `compact` in
-// profile.ts (volunteering, the family business) gets one line each under
-// "Also", with its details a click away.
+// between, and a drawn spine between the two columns with one node per role.
+// As each role scrolls past, the spine draws down to it and its node fills
+// to ink (index.css, "THE DRAWING"). The developer roles get full entries;
+// work marked `compact` in profile.ts (volunteering, the family business)
+// gets one line each under "Also", with its details a click away.
 export default function ExperienceSection() {
   const full = profile.experience.filter((item) => !("compact" in item));
   const compact = profile.experience.filter((item) => "compact" in item);
@@ -20,8 +22,13 @@ export default function ExperienceSection() {
         <SectionHeading title="Experience" />
 
         <div className="max-w-4xl">
-          {full.map((item) => (
-            <TimelineRow key={item.title} period={item.period}>
+          {full.map((item, i) => (
+            <TimelineRow
+              key={item.title}
+              period={item.period}
+              first={i === 0}
+              last={i === full.length - 1}
+            >
               <h3 className="text-lg font-semibold tracking-tight text-ink">
                 {item.title}
               </h3>
@@ -48,13 +55,46 @@ export default function ExperienceSection() {
 
 function TimelineRow({
   period,
+  first = false,
+  last = true,
   children,
 }: {
   period: string;
+  /** The first row has no top padding, so its node sits higher. */
+  first?: boolean;
+  /** The last row ends the spine at its node. */
+  last?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <article className="grid gap-1 md:grid-cols-[10rem_1fr] md:gap-8 py-6 border-t border-line first:border-t-0 first:pt-0">
+    <article
+      data-draw
+      className="relative grid gap-1 md:grid-cols-[10rem_1fr] md:gap-8 py-6 pl-8 md:pl-0 border-t border-line first:border-t-0 first:pt-0"
+    >
+      {/* The spine sits in the middle of the column gap (10rem + 1rem) on
+          wide screens and in the left gutter on phones. Its line runs from
+          this role's node to the next one's. */}
+      <span
+        aria-hidden
+        className={cn(
+          "absolute left-3 md:left-44 bottom-0",
+          first ? "top-0" : "top-6",
+        )}
+      >
+        {!last && (
+          <>
+            <span
+              className="absolute left-0 w-px -translate-x-1/2 bg-line"
+              style={{ top: "0.75rem", bottom: "calc(-1.5rem - 0.75rem)" }}
+            />
+            <span
+              className="spine-seg absolute left-0 w-px -translate-x-1/2 bg-draft"
+              style={{ top: "0.75rem", bottom: "calc(-1.5rem - 0.75rem)" }}
+            />
+          </>
+        )}
+        <span className="spine-node absolute left-0 top-1.5 md:top-2 size-2.5 rounded-full border" />
+      </span>
       <p className="font-mono text-sm text-muted md:pt-1">{period}</p>
       <div>{children}</div>
     </article>
@@ -81,7 +121,7 @@ function Highlights({
 
 function CompactRow({ item }: { item: ExperienceItem }) {
   return (
-    <details className="group border-t border-line py-3">
+    <details className="disclosure-grow group border-t border-line py-3">
       <summary
         className={cn(
           "cursor-pointer list-none grid gap-1 sm:grid-cols-[1fr_auto] sm:gap-6 sm:items-center min-h-11 rounded-md",
@@ -129,7 +169,7 @@ function Education() {
           {education.coursework.map((course) => (
             <li
               key={course}
-              className="text-xs px-2.5 py-1 rounded-sm bg-surface border border-line text-muted"
+              className="text-xs px-2.5 py-1 rounded-xs bg-surface border border-line text-muted"
             >
               {course}
             </li>

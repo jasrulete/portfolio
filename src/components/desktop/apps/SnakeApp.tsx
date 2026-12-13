@@ -130,7 +130,7 @@ export default function SnakeApp() {
         if (d.x === -x && d.y === -y) return;
         nextDirRef.current = { x, y };
       }}
-      className="w-12 h-12 rounded-lg bg-surface text-ink font-bold transition-transform"
+      className="w-12 h-12 rounded-xs bg-surface text-ink font-bold transition-transform"
     >
       {label}
     </button>
@@ -146,7 +146,7 @@ export default function SnakeApp() {
         <button
           type="button"
           onClick={() => (gameOver || !running ? reset() : setRunning(false))}
-          className="px-3 py-1 rounded-full bg-accent-fill hover:opacity-90 text-on-accent text-xs font-bold"
+          className="px-3 py-1 rounded-xs bg-accent-fill hover:opacity-90 text-on-accent text-xs font-bold"
         >
           {running ? "Pause" : gameOver ? "Restart" : "Start"}
         </button>
@@ -157,11 +157,11 @@ export default function SnakeApp() {
           ref={canvasRef}
           width={GRID * CELL}
           height={GRID * CELL}
-          className="rounded-lg max-w-full"
+          className="rounded-xs max-w-full"
         />
         {(!running || gameOver) && (
-          <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/50">
-            <p className="text-white text-sm text-center px-4">
+          <div className="absolute inset-0 flex items-center justify-center rounded-xs bg-sheet/70">
+            <p className="text-sheet-ink text-sm text-center px-4">
               {gameOver
                 ? `Game over: ${score} point${score === 1 ? "" : "s"}. Space or Restart to retry.`
                 : "Arrows or WASD to move, Space to pause"}
