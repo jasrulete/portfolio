@@ -138,9 +138,24 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Smooth scrolling */
-html {
+/* Smooth scrolling. Native smooth scrolling only while Lenis is not running
+   (src/smooth-scroll.ts adds `.lenis` to <html>); with both, every Lenis
+   frame would be eased twice. The navbar clearance lives here only: native
+   scrolling, deep links, back and forward and Lenis's scrollTo all honour
+   `scroll-margin-top`, so nothing in JavaScript adds an offset. */
+html:not(.lenis) {
   scroll-behavior: smooth;
+}
+
+section[id],
+details[id^="pass-"] {
+  scroll-margin-top: 4.5rem;
+}
+
+/* A scroller inside the page (the palette's list, the message box) keeps
+   its wheel to itself under Lenis. */
+[data-lenis-prevent] {
+  overscroll-behavior: contain;
 }
 
 /* The .dark class lives on a wrapper div, so `html` is seeded by the
@@ -323,6 +338,40 @@ html.theme-dark {
   from {
     opacity: 0;
   }
+}
+
+/* ------------------------------------------------------------------------
+   CURSOR (src/components/wayfinding-cursor.tsx)
+
+   The native cursor is hidden only while the wayfinding arrow shows, which
+   adds `.wf-cursor` to <html>; never a blanket `cursor: none`. Fields and
+   frames keep their own cursor (the arrow hides over them anyway; this
+   covers the frame between a move and that). The sign slides out from the
+   arrow's side.
+   ------------------------------------------------------------------------ */
+html.wf-cursor,
+html.wf-cursor * {
+  cursor: none;
+}
+
+html.wf-cursor :is(input, textarea, select, [contenteditable], iframe),
+html.wf-cursor [contenteditable] * {
+  cursor: auto;
+}
+
+.wf-sign {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 180ms var(--ease-settle);
+}
+
+[data-flip] > .wf-sign {
+  left: auto;
+  right: 1rem;
+  clip-path: inset(0 0 0 100%);
+}
+
+.wf-sign[data-open] {
+  clip-path: inset(0);
 }
 
 /* ------------------------------------------------------------------------

@@ -12,8 +12,10 @@ import Navbar from "./components/navbar";
 import CommandPalette from "./components/command-palette";
 import ModeLoadingFallback from "./components/mode-loading-fallback";
 import { IntroLayer, IntroSkip } from "./components/intro";
+import { WayfindingCursor } from "./components/wayfinding-cursor";
 import { INTRO_VARS, IntroContext, useIntro } from "./hooks/use-intro";
 import { usePrefersReducedMotion } from "./hooks/use-prefers-reduced-motion";
+import { pauseSmoothScroll, scrollToTarget, startSmoothScroll } from "./smooth-scroll";
 import { initialViewMode, osModeForWidth, type ViewMode } from "./view-mode";
 
 // Only the classic view (the default) ships eagerly. Each OS tree, plus every
@@ -95,6 +97,18 @@ function App() {
     if (intro.phase !== "playing") setOsMounted(true);
   }, [intro.phase]);
 
+  // Smooth wheel scrolling: the classic page only, never under reduced motion
+  // and never during the intro. Changing to an OS destroys it.
+  useEffect(() => {
+    if (mode !== "classic" || reducedMotion || intro.phase !== "off") return;
+    return startSmoothScroll();
+  }, [mode, reducedMotion, intro.phase]);
+
+  // The page holds still while the palette is open; its list scrolls.
+  useEffect(() => {
+    pauseSmoothScroll(paletteOpen);
+  }, [paletteOpen, mode, reducedMotion, intro.phase]);
+
   useEffect(() => {
     // Fetch the OS while the intro plays over it.
     if (intro.phase !== "playing") return;
@@ -173,7 +187,7 @@ function App() {
     changeMode(osModeForWidth(window.innerWidth), preview);
 
   const replayIntro = () => {
-    if (mode === "classic") window.scrollTo({ top: 0, behavior: "instant" });
+    if (mode === "classic") scrollToTarget(0, { immediate: true });
     intro.replay();
   };
 
@@ -228,6 +242,7 @@ function App() {
     <IntroContext.Provider value={introValue}>
     <div className={darkMode ? "dark" : ""}>
       {palette}
+      <WayfindingCursor enabled={intro.phase === "off" && !reducedMotion} />
       <div
         className={cn(
           "min-h-screen bg-canvas text-ink transition-colors duration-150",

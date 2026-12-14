@@ -13,6 +13,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { profile } from "../data/profile";
+import { scrollToTarget } from "../smooth-scroll";
 import { osModeForWidth, type ViewMode } from "../view-mode";
 
 interface Command {
@@ -102,7 +103,8 @@ export default function CommandPalette({
           icon: <ArrowRight size={16} />,
           action: () => {
             close();
-            document.getElementById(s.id)?.scrollIntoView();
+            const section = document.getElementById(s.id);
+            if (section) scrollToTarget(section);
           },
         });
       }
@@ -317,6 +319,7 @@ export default function CommandPalette({
           id="command-palette-listbox"
           role="listbox"
           aria-label="Commands"
+          data-lenis-prevent
           className="max-h-[50vh] overflow-y-auto py-2"
         >
           {filtered.length === 0 && (

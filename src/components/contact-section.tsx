@@ -260,6 +260,7 @@ function ContactGrid({
               Message
             </label>
             <textarea
+              data-lenis-prevent
               id="message"
               name="message"
               value={formData.message}
