@@ -1,5 +1,5 @@
 import { Pause, Play } from "lucide-react";
-import { useEffect, useState, type FocusEvent } from "react";
+import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { cn } from "../../lib/utils";
 import { announcements, cebuTime, type BoardProject } from "../data/board";
 import { profile } from "../data/profile";
@@ -38,7 +38,7 @@ function useLoadMs() {
  * The LED announcement line at the foot of the departures board: one fact at a time, each
  * flapping in and holding for HOLD_MS. Each advance recomputes the list, so
  * the Cebu time is current. It pauses from its button, or while hovered or
- * focused. Assistive tech gets the whole list instead of the moving line,
+ * focused, and rests while it is off screen. Assistive tech gets the whole list instead of the moving line,
  * with no live region, and reduced motion gets the list on screen, still.
  */
 export function LedTicker() {
@@ -48,6 +48,8 @@ export function LedTicker() {
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const lines = announcements(PROJECTS, { cebuTime: cebuTime(step.at), loadMs });
   const line = lines[step.index % lines.length];
@@ -55,7 +57,15 @@ export function LedTicker() {
   // never moves the page below it.
   const longest = lines.reduce((a, b) => (b.length > a.length ? b : a));
 
-  const still = reduced || paused || hovered || focused;
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [reduced]);
+
+  const still = reduced || paused || hovered || focused || !onScreen;
   useEffect(() => {
     if (still) return;
     const timer = window.setInterval(
@@ -85,6 +95,7 @@ export function LedTicker() {
 
   return (
     <div
+      ref={rootRef}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}

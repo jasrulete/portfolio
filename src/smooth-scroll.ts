@@ -59,6 +59,9 @@ export function landOnHash(): void {
       observer.disconnect();
       return;
     }
+    // Lenis clamps to the page height it last measured, refreshed only after
+    // a 250 ms debounce, so a page that just grew would stop short.
+    lenis?.resize();
     scrollToTarget(target, { immediate: true });
     landed = window.scrollY;
   };

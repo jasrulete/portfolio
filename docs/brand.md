@@ -167,7 +167,8 @@ glyph atlas from the loaded Barlow Condensed.
 - **LED ticker** (`led-ticker.tsx`): a dot-matrix line in `led` at the foot
   of the Departures board (classic page only), one announcement at a time,
   each flapping in and holding 4 s. It has a pause button and pauses on
-  hover and focus (WCAG 2.2.2). It is not a live region: screen readers get
+  hover and focus (WCAG 2.2.2), and it rests while off screen. It is not a
+  live region: screen readers get
   the announcements as a static list.
 - **Luggage tags** (Stack, in About): grouped tags with a punched hole; a
   tag whose skill appears in projects is inked, with its project count in a
