@@ -1,24 +1,32 @@
+import { FlapRow } from "./flap-row";
+
 /**
- * Left-aligned section heading over the drawing's double title rule (a heavy
- * line over a light one), which draws in as the heading scrolls into view
- * (docs/brand.md §6 and §7). No eyebrow, no text effect.
+ * A section's sign: the board word in yellow flap cells beside the real
+ * heading, the way a concourse sign pairs a pictogram with its label. The
+ * board word is decoration; the `h2` is what assistive tech reads.
  *
  * `className` replaces the bottom margin, for sections that put a sub-line
  * under the heading and own the rhythm themselves.
  */
 export default function SectionHeading({
   title,
+  board,
   className = "mb-8 sm:mb-10",
 }: {
   title: string;
+  board?: string;
   className?: string;
 }) {
   return (
-    <div data-draw className={className}>
-      <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
-        {title}
-      </h2>
-      <span aria-hidden className="heading-rule mt-3 w-24" />
+    <div className={className}>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        {board && (
+          <FlapRow text={board} decorative className="flap-row--sign flex-nowrap text-2xl sm:text-[1.75rem]" />
+        )}
+        <h2 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          {title}
+        </h2>
+      </div>
     </div>
   );
 }

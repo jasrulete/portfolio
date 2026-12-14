@@ -281,14 +281,14 @@ export default function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-10002 flex items-start justify-center bg-sheet/70 px-4 pt-[15vh]"
+      className="fixed inset-0 z-10002 flex items-start justify-center bg-board/70 px-4 pt-[15vh]"
       onClick={() => setOpen(false)}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="w-full max-w-lg rounded-xs bg-surface text-ink border border-draft/60 overflow-hidden"
+        className="w-full max-w-lg bg-surface text-ink border border-edge overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 border-b border-line">
@@ -307,7 +307,7 @@ export default function CommandPalette({
             aria-activedescendant={activeOption ? `command-option-${activeOption.id}` : undefined}
             className="w-full py-3.5 bg-transparent text-ink placeholder:text-muted rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
           />
-          <kbd className="shrink-0 font-mono text-xs text-muted border border-line rounded-xs px-1.5 py-0.5">
+          <kbd className="shrink-0 font-display text-xs font-bold text-muted border border-line px-1.5 py-0.5">
             ESC
           </kbd>
         </div>

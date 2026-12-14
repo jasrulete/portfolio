@@ -11,7 +11,7 @@ export default function AboutSection({
   return (
     <section id="about" className="py-16 sm:py-24 border-t border-line">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionHeading title="About" />
+        <SectionHeading title="About" board="LOUNGE" />
 
         <div className="prose-flow max-w-prose text-lg text-muted leading-relaxed">
           <p>
@@ -39,7 +39,7 @@ export default function AboutSection({
           {/* scroll-mt clears the sticky navbar for the palette's "Go to Stack". */}
           <h3
             id="stack"
-            className="text-xl font-semibold tracking-tight mb-6 scroll-mt-20 text-ink"
+            className="mb-6 scroll-mt-20 font-display text-2xl font-bold text-ink"
           >
             Stack
           </h3>

@@ -10,7 +10,7 @@ import Footer from "./components/footer";
 import Navbar from "./components/navbar";
 import CommandPalette from "./components/command-palette";
 import ModeLoadingFallback from "./components/mode-loading-fallback";
-import { IntroLayer, IntroLog, IntroSkip } from "./components/intro";
+import { IntroLayer, IntroSkip } from "./components/intro";
 import { useIntro } from "./hooks/use-intro";
 import { usePrefersReducedMotion } from "./hooks/use-prefers-reduced-motion";
 import { initialViewMode, osModeForWidth, type ViewMode } from "./view-mode";
@@ -103,7 +103,7 @@ function App() {
     // dark-preferring visitor sees no white frame; without this line it would
     // stay dark behind the page after a toggle to light mode.
     const root = document.documentElement;
-    root.style.backgroundColor = darkMode ? "#0D2438" : "";
+    root.style.backgroundColor = darkMode ? "#0D0E10" : "";
     root.style.colorScheme = darkMode ? "dark" : "light";
     root.classList.toggle("theme-dark", darkMode);
   }, [darkMode]);
@@ -122,20 +122,6 @@ function App() {
     url.searchParams.delete("view");
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   }, []);
-
-  // Whatever is already on screen when the classic page appears is shown
-  // finished: its scroll-driven drawing is switched off (index.css, "THE
-  // DRAWING"), so a tile resting at the fold is never left half drawn.
-  useEffect(() => {
-    if (mode !== "classic") return;
-    const id = requestAnimationFrame(() => {
-      document.querySelectorAll<HTMLElement>("[data-draw]").forEach((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.top < window.innerHeight && r.bottom > 0) el.dataset.drawn = "";
-      });
-    });
-    return () => cancelAnimationFrame(id);
-  }, [mode]);
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode);
@@ -199,7 +185,6 @@ function App() {
 
   const skip = (
     <>
-      {intro.phase !== "off" && <IntroLog leaving={intro.phase === "leaving"} />}
       {intro.phase === "playing" && <IntroSkip onSkip={intro.skip} />}
     </>
   );

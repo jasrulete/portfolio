@@ -144,7 +144,7 @@ export default function CameraApp() {
           if (ctx) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             for (const landmarks of result.landmarks) {
-              ctx.strokeStyle = "#60a5fa";
+              ctx.strokeStyle = "#ffcc00";
               ctx.lineWidth = 3;
               for (const c of CONNECTIONS) {
                 const a = landmarks[c.start];
@@ -154,7 +154,7 @@ export default function CameraApp() {
                 ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
                 ctx.stroke();
               }
-              ctx.fillStyle = "#ffffff";
+              ctx.fillStyle = "#f3efe4";
               for (const p of landmarks) {
                 ctx.beginPath();
                 ctx.arc(
@@ -203,7 +203,7 @@ export default function CameraApp() {
 
       <div
         style={{ aspectRatio }}
-        className="relative w-full max-w-md max-h-[70vh] rounded-xs overflow-hidden bg-sheet flex items-center justify-center"
+        className="relative w-full max-w-md max-h-[70vh] rounded-xs overflow-hidden bg-board flex items-center justify-center"
       >
         <video
           ref={videoRef}
@@ -218,18 +218,18 @@ export default function CameraApp() {
           aria-hidden
         />
         {countdown !== null && (
-          <div className="absolute inset-0 flex items-center justify-center bg-sheet/50 pointer-events-none">
+          <div className="absolute inset-0 flex items-center justify-center bg-board/50 pointer-events-none">
             <span
               role="status"
               aria-label={`Photo in ${countdown}`}
-              className="font-mono text-8xl font-bold text-sheet-ink"
+              className="font-display text-8xl font-bold text-board-ink"
             >
               {countdown}
             </span>
           </div>
         )}
         {status !== "live" && (
-          <div className="text-center px-6 text-sheet-muted">
+          <div className="text-center px-6 text-board-muted">
             {status === "idle" && (
               <button
                 type="button"
@@ -253,7 +253,7 @@ export default function CameraApp() {
                 <button
                   type="button"
                   onClick={start}
-                  className="text-[#FFB547] text-sm underline underline-offset-4"
+                  className="text-sign text-sm underline underline-offset-4"
                 >
                   Try again
                 </button>
@@ -305,7 +305,7 @@ export default function CameraApp() {
             <button
               type="button"
               onClick={stop}
-              className="px-4 py-2 rounded-xs border border-muted text-ink text-sm font-medium hover:border-red-500 transition-colors"
+              className="px-4 py-2 rounded-xs border border-muted text-ink text-sm font-medium hover:border-sign transition-colors"
             >
               Stop
             </button>

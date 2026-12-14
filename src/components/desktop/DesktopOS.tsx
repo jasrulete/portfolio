@@ -1,16 +1,21 @@
 import { Suspense, type CSSProperties } from "react";
+import { cn } from "../../../lib/utils";
+import { boardRows, type BoardProject } from "../../data/board";
 import { profile } from "../../data/profile";
 import { OS_APPS, type OSAppDef } from "../../data/os-apps";
-import { Wordmark } from "../wordmark";
+import { FlapRow } from "../flap-row";
+import { BOARD_FOCUS_RING } from "../focus-ring";
 import { WindowManagerProvider, useWindowManager } from "./window-manager";
 import Window from "./Window";
 import Taskbar from "./Taskbar";
 import AppLoadingFallback from "./apps/app-loading-fallback";
 
-// Hover and keyboard focus turn an icon's frame and glyph amber. The frame's
-// linework is the `--trace-c` its ::before draws with (index.css).
-const ICON_ACTIVE =
-  "group-hover:text-accent-fill group-hover:[--trace-c:rgb(var(--c-accent-fill))] group-focus-visible:text-accent-fill group-focus-visible:[--trace-c:rgb(var(--c-accent-fill))]";
+const PROJECTS: readonly BoardProject[] = profile.projects;
+const WALL_ROWS = boardRows(PROJECTS);
+// In em, so the header and the flap rows share one scale: a flap cell is
+// 0.72em wide (index.css).
+const WALL_COLS = "grid-cols-[4.6em_4.2em_minmax(0,1fr)_6.8em_5em_6.6em]";
+const WALL_TEXT = "text-sm lg:text-base";
 
 function DesktopIcons() {
   const { openWindow } = useWindowManager();
@@ -49,15 +54,18 @@ function DesktopIcons() {
             e.preventDefault();
             handleOpen(app);
           }}
-          className="group flex flex-col items-center gap-1.5 w-16 sm:w-20 p-1.5 rounded-xs text-sheet-ink outline-hidden focus-visible:ring-2 focus-visible:ring-accent-fill focus-visible:ring-offset-2 focus-visible:ring-offset-sheet"
+          style={{ "--d": i } as CSSProperties}
+          className={cn(
+            "sign-enter group flex w-16 flex-col items-center gap-1.5 p-1.5 text-board-ink sm:w-20",
+            BOARD_FOCUS_RING,
+          )}
         >
-          <span
-            style={{ "--d": i } as CSSProperties}
-            className={`on-sheet trace-frame assemble flex size-12 items-center justify-center transition-colors duration-150 ${ICON_ACTIVE}`}
-          >
-            <span className="assemble-body">{app.icon}</span>
+          {/* A wayfinding sign: a black square with a white pictogram,
+              yellow on hover and keyboard focus. */}
+          <span className="flex size-12 items-center justify-center border border-board-edge bg-[#0d0e10] transition-colors duration-150 group-hover:border-sign group-hover:bg-sign group-hover:text-on-accent group-focus-visible:border-sign group-focus-visible:bg-sign group-focus-visible:text-on-accent">
+            {app.icon}
           </span>
-          <span className="text-xs text-center leading-tight">
+          <span className="text-center font-display text-xs font-bold uppercase leading-tight tracking-[0.04em]">
             {app.desktopLabel}
           </span>
         </button>
@@ -67,23 +75,49 @@ function DesktopIcons() {
 }
 
 /**
- * The drawing-sheet border and its title block, echoing the classic page's
- * footer. Decoration only: hidden from assistive tech and never in the way of
- * a click. Phones skip it; their icon grid needs the room.
+ * The wallpaper: a wall-sized departures board of every project, static and
+ * silent (the same rows are on the Projects app, with real text). Phones skip
+ * it; their icon grid needs the room.
  */
-function SheetFrame() {
+function DeparturesWall() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-2 top-2 bottom-14 hidden md:block border border-sheet-line/30"
+      className="pointer-events-none absolute top-4 right-4 bottom-16 left-[22rem] hidden overflow-hidden border border-board-line md:block lg:left-[24rem]"
     >
-      <div className="absolute right-0 bottom-0 grid grid-cols-2 border-l border-t border-sheet-line/30 text-xs text-sheet-muted">
-        <Wordmark className="col-span-2 px-4 py-2 border-b border-sheet-line/30 text-sm text-sheet-ink [--c-accent:255_181_71]" />
-        <span className="px-4 py-2 border-r border-sheet-line/30">
-          Drawn by {profile.shortName}
-        </span>
-        <span className="px-4 py-2">Sheet 1 of 1</span>
+      <div
+        className={cn(
+          "grid gap-x-4 border-b border-board-line px-5 py-3",
+          WALL_COLS,
+          WALL_TEXT,
+        )}
+      >
+        {["Date", "Flight", "Destination", "Tests", "Link", "Status"].map((label) => (
+          <span
+            key={label}
+            className="font-display text-xs font-bold uppercase tracking-[0.12em] text-sign"
+          >
+            {label}
+          </span>
+        ))}
       </div>
+      {WALL_ROWS.map((row) => (
+        <div
+          key={row.flight}
+          className={cn(
+            "grid items-start gap-x-4 border-b border-board-line px-5 py-3",
+            WALL_COLS,
+            WALL_TEXT,
+          )}
+        >
+          <FlapRow text={row.date} decorative className="flex-nowrap" />
+          <FlapRow text={row.flight} decorative className="flex-nowrap" />
+          <FlapRow text={row.destination} decorative />
+          <FlapRow text={row.tests} decorative className="flex-nowrap" />
+          <FlapRow text={row.link} decorative className="flex-nowrap" />
+          <FlapRow text={row.status} decorative className="flex-nowrap" />
+        </div>
+      ))}
     </div>
   );
 }
@@ -112,9 +146,9 @@ export default function DesktopOS({
           captures the new view. */}
       <div
         data-os-root
-        className="fixed inset-0 overflow-hidden bg-sheet text-sheet-ink"
+        className="fixed inset-0 overflow-hidden bg-board text-board-ink"
       >
-        <SheetFrame />
+        <DeparturesWall />
         <DesktopIcons />
         <WindowLayer />
         <Taskbar onModeToggle={onModeToggle} onOpenPalette={onOpenPalette} />

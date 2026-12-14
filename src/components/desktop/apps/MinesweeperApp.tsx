@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Bomb, Flag } from "lucide-react";
 
 const ROWS = 9;
 const COLS = 9;
@@ -17,7 +18,7 @@ const NUMBER_COLORS = [
   "",
   "text-blue-600 dark:text-blue-400",
   "text-green-600 dark:text-green-400",
-  "text-red-600 dark:text-red-400",
+  "text-ink",
   "text-purple-700 dark:text-purple-400",
   "text-amber-700 dark:text-amber-500",
   "text-teal-600 dark:text-teal-400",
@@ -153,9 +154,9 @@ export default function MinesweeperApp() {
 
   return (
     <div className="p-4 flex flex-col items-center gap-3 select-none">
-      <div className="flex items-center gap-3 font-mono text-sm">
-        <span aria-label="Mines remaining">
-          <span aria-hidden>⚑</span> {MINES - flags}
+      <div className="flex items-center gap-3 font-display text-sm font-bold">
+        <span aria-label="Mines remaining" className="inline-flex items-center gap-1">
+          <Flag size={14} aria-hidden /> {MINES - flags}
         </span>
         <span className="text-muted">{seconds}s</span>
         <button
@@ -204,21 +205,21 @@ export default function MinesweeperApp() {
                 toggleFlag(r, c);
               }}
               aria-label={`Cell ${r + 1},${c + 1}`}
-              className={`w-11 h-11 rounded-xs text-sm font-mono font-bold flex items-center justify-center transition-colors ${
+              className={`w-11 h-11 text-sm font-display font-bold flex items-center justify-center transition-colors ${
                 cell.revealed
                   ? cell.mine
-                    ? "bg-red-600 text-white"
+                    ? "bg-sign text-on-accent"
                     : "bg-surface"
                   : "bg-muted/30 hover:bg-muted/50 cursor-pointer"
               }`}
             >
               {cell.revealed
                 ? cell.mine
-                  ? "✸"
+                  ? <Bomb size={16} aria-hidden />
                   : cell.adj > 0 && (
                       <span className={NUMBER_COLORS[cell.adj]}>{cell.adj}</span>
                     )
-                : cell.flagged && <span aria-hidden>⚑</span>}
+                : cell.flagged && <Flag size={14} aria-hidden />}
             </button>
           ))
         )}

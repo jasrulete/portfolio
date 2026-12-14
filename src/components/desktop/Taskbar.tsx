@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
 import { LayoutGrid, Search } from "lucide-react";
 import { cn } from "../../../lib/utils";
-import { FOCUS_RING } from "../focus-ring";
-import { JSquaredIcon } from "../wordmark";
+import { FlapRow } from "../flap-row";
+import { BOARD_FOCUS_RING } from "../focus-ring";
+import { JrMark } from "../wordmark";
 import { useWindowManager } from "./window-manager";
 
+/**
+ * The taskbar as a departures strip: the mark, the way back to the classic
+ * site, one cell per open window (the window in front on a yellow strip, a
+ * minimized one dimmed), and a flap clock with the visitor's local time.
+ */
 export default function Taskbar({
   onModeToggle,
   onOpenPalette,
@@ -20,22 +26,26 @@ export default function Taskbar({
     return () => clearInterval(t);
   }, []);
 
+  const clock = time
+    .toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    .toUpperCase();
+
   return (
-    <div className="fixed bottom-0 left-0 right-0 h-12 z-9999 flex items-center justify-between px-2 bg-surface text-ink border-t border-line">
-      <div className="flex items-center gap-1 overflow-x-auto">
-        <JSquaredIcon size={24} className="shrink-0 mx-1" />
+    <div className="fixed bottom-0 left-0 right-0 h-12 z-9999 flex items-center justify-between gap-2 border-t border-board-line bg-board px-2 text-board-ink">
+      <div className="flex h-full items-center gap-1 overflow-x-auto">
+        <JrMark size={24} className="mx-1" />
         <button
           onClick={onModeToggle}
           className={cn(
-            "flex items-center gap-1.5 px-3 h-10 rounded-xs text-xs font-medium text-ink hover:bg-canvas shrink-0 transition-colors duration-150",
-            FOCUS_RING
+            "flex h-10 shrink-0 items-center gap-1.5 px-3 font-display text-xs font-bold uppercase tracking-[0.06em] text-board-ink transition-colors duration-150 hover:bg-board-line",
+            BOARD_FOCUS_RING,
           )}
           title="Switch to classic site view"
         >
-          <LayoutGrid size={14} />
+          <LayoutGrid size={14} aria-hidden />
           Classic view
         </button>
-        <div className="w-px h-6 bg-line mx-1 shrink-0" />
+        <div className="mx-1 h-6 w-px shrink-0 bg-board-line" />
         {windows.map((w) => {
           const active = w.id === activeId;
           return (
@@ -47,46 +57,36 @@ export default function Taskbar({
               // As on a desktop OS: bring a window forward, or minimize the
               // one already in front.
               onClick={() => (active ? minimizeWindow(w.id) : focusWindow(w.id))}
+              aria-pressed={active}
               className={cn(
-                "relative flex items-center gap-1.5 px-3 h-10 rounded-xs text-xs font-medium shrink-0 hover:bg-canvas transition-colors duration-150",
-                FOCUS_RING,
-                active ? "text-ink" : "text-muted"
+                "flex h-10 shrink-0 items-center gap-1.5 border px-3 font-display text-xs font-bold uppercase tracking-[0.06em] transition-colors duration-150",
+                BOARD_FOCUS_RING,
+                active
+                  ? "border-sign bg-sign text-on-accent"
+                  : w.minimized
+                    ? "border-transparent text-board-muted hover:bg-board-line"
+                    : "border-board-line text-board-ink hover:bg-board-line",
               )}
             >
-              <span className="text-accent [&_svg]:size-4">{w.icon}</span>
+              <span className="[&_svg]:size-4" aria-hidden>{w.icon}</span>
               <span className="max-w-[100px] truncate">{w.title}</span>
-              {/* Long amber line for the window in front, a short draft line
-                  for one open behind it, none for a minimized one. */}
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute inset-x-2 bottom-0.5 h-0.5 transition-[scale,background-color] duration-200",
-                  active
-                    ? "scale-x-100 bg-accent-fill"
-                    : w.minimized
-                      ? "scale-x-0 bg-draft"
-                      : "scale-x-25 bg-draft"
-                )}
-              />
             </button>
           );
         })}
       </div>
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex shrink-0 items-center gap-2">
         <button
           onClick={onOpenPalette}
           aria-label="Open command palette"
           title="Command palette (Ctrl K)"
           className={cn(
-            "flex size-10 items-center justify-center rounded-xs text-muted hover:bg-canvas hover:text-ink transition-colors duration-150",
-            FOCUS_RING
+            "flex size-10 items-center justify-center text-board-muted transition-colors duration-150 hover:bg-board-line hover:text-board-ink",
+            BOARD_FOCUS_RING,
           )}
         >
-          <Search size={14} />
+          <Search size={14} aria-hidden />
         </button>
-        <div className="font-mono text-xs text-muted pr-2">
-          {time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-        </div>
+        <FlapRow text={clock} className="flex-nowrap pr-2 text-sm" />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { X, Minus, Square, Copy } from "lucide-react";
 import { cn } from "../../../lib/utils";
+import { FlapRow } from "../flap-row";
 import { useWindowManager, type WindowState } from "./window-manager";
 
 const TASKBAR_HEIGHT = 48;
@@ -13,7 +14,7 @@ const EASE_LEAVE = "cubic-bezier(0.7, 0, 0.84, 0)";
 // Inset, because the window clips its edges and the close button sits flush
 // against the right one.
 const TITLE_BUTTON =
-  "flex size-11 items-center justify-center text-muted hover:text-ink transition-colors duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus";
+  "flex size-11 items-center justify-center text-board-muted hover:text-board-ink transition-colors duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sign";
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -227,17 +228,18 @@ export default function Window({ win }: { win: WindowState }) {
       role="dialog"
       aria-label={win.title}
       tabIndex={-1}
-      // The active window has the full draft line and an ink title; the
-      // others step back, as an OS dims an unfocused title bar.
+      // A black signage panel. The window in front has a lighter edge and a
+      // yellow title; the others step back, as an OS dims an unfocused title
+      // bar.
       className={cn(
-        "fixed flex flex-col origin-top-left overflow-hidden rounded-xs border bg-surface text-ink outline-hidden",
-        active ? "border-draft" : "border-draft/45"
+        "fixed flex flex-col origin-top-left overflow-hidden border bg-board text-ink outline-hidden",
+        active ? "border-board-edge" : "border-board-line"
       )}
       style={style}
       onPointerDown={() => focusWindow(win.id)}
     >
       <div
-        className="flex items-center justify-between pl-3 bg-surface border-b border-line cursor-grab active:cursor-grabbing select-none touch-none"
+        className="flex items-center justify-between pl-3 bg-board border-b border-board-line cursor-grab active:cursor-grabbing select-none touch-none"
         onPointerDown={onDragStart}
         onPointerMove={onDragMove}
         onPointerUp={onDragEnd}
@@ -245,26 +247,27 @@ export default function Window({ win }: { win: WindowState }) {
       >
         <div className="flex items-center gap-2 min-w-0">
           <span
+            aria-hidden
             className={cn(
               "shrink-0 [&_svg]:size-4 transition-colors duration-150",
-              active ? "text-accent" : "text-muted"
+              active ? "text-sign" : "text-board-muted"
             )}
           >
             {win.icon}
           </span>
-          <span
-            className={cn(
-              "text-sm font-medium truncate transition-colors duration-150",
-              active ? "text-ink" : "text-muted"
-            )}
-          >
-            {win.title}
+          {/* The window's name is its aria-label; the flap title is the sign. */}
+          <span data-dimmed={active ? undefined : ""} className="min-w-0 overflow-hidden">
+            <FlapRow
+              text={win.title.toUpperCase()}
+              decorative
+              className={cn("flex-nowrap text-sm", active && "flap-row--sign")}
+            />
           </span>
         </div>
         <div className="flex items-center shrink-0">
           <button
             aria-label="Minimize"
-            className={cn(TITLE_BUTTON, "hover:bg-canvas")}
+            className={cn(TITLE_BUTTON, "hover:bg-board-line")}
             onClick={(e) => {
               e.stopPropagation();
               minimizeWindow(win.id);
@@ -274,7 +277,7 @@ export default function Window({ win }: { win: WindowState }) {
           </button>
           <button
             aria-label="Maximize"
-            className={cn(TITLE_BUTTON, "hover:bg-canvas")}
+            className={cn(TITLE_BUTTON, "hover:bg-board-line")}
             onClick={(e) => {
               e.stopPropagation();
               toggleMaximize(win.id);
@@ -284,7 +287,7 @@ export default function Window({ win }: { win: WindowState }) {
           </button>
           <button
             aria-label="Close"
-            className={cn(TITLE_BUTTON, "hover:bg-red-500 hover:text-white")}
+            className={cn(TITLE_BUTTON, "hover:bg-sign hover:text-on-accent")}
             onClick={(e) => {
               e.stopPropagation();
               closeWindow(win.id);

@@ -1,10 +1,10 @@
 // project-card.tsx
 //
-// The two ways a project renders in Selected work, picked by its `tier` in
-// profile.ts: a drawing sheet (the feature, with its facts and callouts, and
-// the tiles), and a plain list row. Every form keeps the full case study
-// behind a native <details>, so the detail stays in the DOM for crawlers and
-// screen readers while the page stays scannable. See docs/brand.md §6.
+// A project as a row on the departures board, whose case study opens as a
+// boarding pass under it. The row is a native <details>, so the pass stays
+// in the DOM for crawlers and screen readers while the board stays
+// scannable. The feature and the tiles start open; the list rows start shut
+// (their `tier` in profile.ts). See docs/brand.md.
 
 import { useState } from "react";
 import kitchen_line from "../assets/kitchen-line.jpg";
@@ -12,9 +12,10 @@ import nexus_crm from "../assets/nexus-crm.jpg";
 import pulse from "../assets/pulse.jpg";
 import shelfstock from "../assets/shelfstock.jpg";
 import { cn } from "../../lib/utils";
+import type { BoardRow } from "../data/board";
 import { profile } from "../data/profile";
+import { FlapRow } from "./flap-row";
 import { FOCUS_RING } from "./focus-ring";
-import { SHEET } from "./sheet";
 
 export type Project = (typeof profile.projects)[number];
 
@@ -25,19 +26,20 @@ const projectImages: Record<string, string> = {
   "Kitchen Line Supply (Shopify Theme)": kitchen_line,
 };
 
-/** "Sheet 2 of 4", as in a drawing's title block. */
-export function SheetNumber({ sheet, of }: { sheet: number; of: number }) {
-  return (
-    <p className="font-mono text-xs text-muted">
-      Sheet {sheet} of {of}
-    </p>
-  );
-}
+/**
+ * The board's columns from `md` up: date, flight, destination, tests, link,
+ * status. Below `md` a row shows its destination and status only.
+ */
+export const DEPARTURE_COLS =
+  "md:grid-cols-[4.25rem_4rem_minmax(0,1fr)_5.25rem_4.75rem_6.5rem]";
+const WIDE = "hidden md:block";
+const ONE_LINE = "flex-nowrap";
 
 /**
- * Where a feature fact's leader line lands on its screenshot, in percent of
- * the image (every screenshot is 1280×769). Only a fact whose subject is
- * visible in the screenshot gets one; the rest sit in the row unannotated.
+ * Where a feature fact's marker sits on its screenshot, in percent of the
+ * image (every screenshot is 1280×769). Only a fact whose subject is visible
+ * in the screenshot gets one; its number repeats beside the fact on the
+ * pass's stub.
  */
 const CALLOUTS: Record<string, Record<string, { x: number; y: number }>> = {
   ShelfStock: {
@@ -49,169 +51,156 @@ const CALLOUTS: Record<string, Record<string, { x: number; y: number }>> = {
 };
 
 /**
- * A project as a drawing sheet: the screenshot on one side, the words on the
- * other. The feature's facts sit under its screenshot like a drawing's
- * annotations, each joined by a leader line to the thing it measures (from
- * md up; on a phone they are a plain row). Only the feature has facts.
+ * One departure: the row is the <summary> (no links inside it, so a click
+ * anywhere on it opens the pass), and the boarding pass is the rest. A row
+ * whose tags miss the active skill is `dimmed`: it stays, openable, with its
+ * status blank and its text in the board's muted colour.
  */
-export function ProjectSheet({
+export function DepartureRow({
   project,
-  sheet,
-  of,
-  priority = false,
+  row,
+  dimmed,
 }: {
   project: Project;
-  sheet: number;
-  of: number;
-  priority?: boolean;
+  row: BoardRow;
+  dimmed: boolean;
 }) {
-  const image = projectImages[project.title];
-  const facts =
-    project.tier === "feature" && "facts" in project ? project.facts : [];
-  const callouts = CALLOUTS[project.title] ?? {};
-
   return (
-    <article data-draw className={SHEET}>
-      {image && (
-        <div className="border-b border-line @3xl:border-b-0 @3xl:border-r">
-          <div className="relative aspect-1280/769 overflow-hidden">
-            <ProjectImage src={image} priority={priority} className="develop" />
-            {facts.map((fact) => {
-              const at = callouts[fact.label];
-              if (!at) return null;
-              return (
-                <span key={fact.label} aria-hidden className="hidden md:block">
-                  <span
-                    className="leader absolute bottom-0 w-px bg-accent-fill shadow-[0_0_0_1px_rgb(13_36_56/0.55)]"
-                    style={{ left: `${at.x}%`, top: `calc(${at.y}% + 7px)` }}
-                  />
-                  <span
-                    className="leader-dot absolute size-3.5 rounded-full border-2 border-accent-fill shadow-[0_0_0_1.5px_rgb(13_36_56/0.85)]"
-                    style={{ left: `calc(${at.x}% + 0.5px)`, top: `${at.y}%` }}
-                  />
-                </span>
-              );
-            })}
-          </div>
-          {facts.length > 0 && (
-            // Value above label, no separator glyphs: three facts, not a
-            // "A · B · C" meta string. Annotated facts hang from their
-            // leader's x; on a phone `left` does nothing and they flow as a
-            // row.
-            <dl className="relative flex flex-wrap gap-x-8 gap-y-3 px-5 py-5 sm:px-6 md:h-18 md:p-0">
-              {facts.map((fact) => {
-                const at = callouts[fact.label];
-                return (
-                  <div
-                    key={fact.label}
-                    style={at ? { left: `${at.x}%` } : undefined}
-                    className={cn(
-                      "flex flex-col-reverse md:absolute md:top-0 md:pt-3",
-                      at ? "md:border-l md:border-accent md:pl-3" : "md:right-6",
-                    )}
-                  >
-                    <dt className="text-xs text-muted">{fact.label}</dt>
-                    <dd className="font-mono text-lg text-ink">{fact.value}</dd>
-                  </div>
-                );
-              })}
-            </dl>
-          )}
-        </div>
-      )}
-      <div className="p-5 sm:p-6 flex flex-col">
-        <SheetNumber sheet={sheet} of={of} />
-        <h3 className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-ink">
-          {project.title}
+    <details
+      id={`pass-${row.flight}`}
+      open={project.tier !== "list"}
+      data-dimmed={dimmed ? "" : undefined}
+      className="disclosure-grow group border-t border-board-line"
+    >
+      <summary
+        data-cursor="OPEN →"
+        className={cn(
+          "grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 transition-colors duration-150 hover:bg-board-line/50 sm:px-6",
+          DEPARTURE_COLS,
+          "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sign",
+        )}
+      >
+        <span className={WIDE}>
+          <FlapRow text={row.date} className={ONE_LINE} />
+        </span>
+        <span className={WIDE}>
+          <FlapRow text={row.flight} className={ONE_LINE} />
+        </span>
+        <h3 className="flex items-start gap-2 font-display text-lg font-bold uppercase leading-tight tracking-[0.04em] text-board-ink [[data-dimmed]_&]:text-board-muted">
+          <ChevronIcon className="mt-1 text-sign" />
+          {row.destination}
         </h3>
-        <p className="mt-2 max-w-prose text-muted leading-relaxed">
+        <span className={WIDE}>
+          {row.tests && (
+            <>
+              <FlapRow text={row.tests} decorative className={ONE_LINE} />
+              <span className="sr-only">{row.testsSpoken}</span>
+            </>
+          )}
+        </span>
+        <span className={WIDE}>
+          <FlapRow text={row.link} className={ONE_LINE} />
+        </span>
+        <span>
+          <FlapRow text={dimmed ? "" : row.status} className={ONE_LINE} />
+        </span>
+        <span className="col-span-full max-w-prose pl-6 text-sm leading-relaxed text-board-muted md:col-start-3 md:pl-6">
           {project.summary}
-        </p>
-        <ProjectLinks project={project} className="mt-5" />
-        <CaseStudyDisclosure project={project} />
-      </div>
-    </article>
+        </span>
+      </summary>
+      <BoardingPass project={project} row={row} />
+    </details>
   );
 }
 
 /**
- * A plain row for research and smaller projects. No scroll motion: a surface
- * band wipes in under the row on hover or keyboard focus (`row-band`).
+ * The case study as a boarding pass: paper in both themes, the screenshot
+ * and the write-up on the left, and a perforated stub holding the facts.
  */
-export function ProjectRow({ project }: { project: Project }) {
-  return (
-    <article className="row-band py-4 border-b border-line">
-      <div className="grid gap-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] md:gap-6">
-        <h4 className="font-semibold text-ink">{project.title}</h4>
-        <p className="text-sm text-muted leading-relaxed">{project.summary}</p>
-        <p className="font-mono text-sm text-muted md:text-right">
-          {yearOf(project.period)}
-        </p>
-      </div>
-      <CaseStudyDisclosure project={project} withLinks compact />
-    </article>
-  );
-}
+function BoardingPass({ project, row }: { project: Project; row: BoardRow }) {
+  const image = projectImages[project.title];
+  const facts = project.tier === "feature" && "facts" in project ? project.facts : [];
+  const callouts = CALLOUTS[project.title] ?? {};
+  const markers = facts.filter((fact) => callouts[fact.label]);
 
-/** The last four-digit year in a period string ("July – August 2026" → 2026). */
-function yearOf(period: string): string {
-  const years = period.match(/\d{4}/g);
-  return years ? years[years.length - 1] : "";
-}
+  const stub: { label: string; value: string; marker?: number }[] = [
+    { label: "Flight", value: row.flight },
+    { label: "Period", value: project.period },
+    { label: "Type", value: project.subtitle },
+    ...(facts.length
+      ? facts.map((fact) => ({
+          label: fact.label,
+          value: fact.value,
+          marker: markers.indexOf(fact) + 1 || undefined,
+        }))
+      : row.testsSpoken
+        ? [{ label: "Tests", value: row.testsSpoken }]
+        : []),
+  ];
 
-function CaseStudyDisclosure({
-  project,
-  withLinks = false,
-  compact = false,
-}: {
-  project: Project;
-  withLinks?: boolean;
-  compact?: boolean;
-}) {
   return (
-    <details className={cn("disclosure-grow group", compact ? "mt-2" : "mt-4")}>
-      <summary
-        className={cn(
-          "cursor-pointer list-none inline-flex items-center gap-2 rounded-md min-h-11 text-sm font-semibold text-accent",
-          FOCUS_RING,
+    <div className="paper mx-4 mb-4 grid sm:mx-6 md:grid-cols-[minmax(0,1fr)_15rem]">
+      <div className="min-w-0 p-5 sm:p-6">
+        {image && (
+          <div className="relative mb-6 aspect-1280/769 overflow-hidden border border-line">
+            <ProjectImage src={image} priority={project.tier === "feature"} />
+            {markers.map((fact, i) => {
+              const at = callouts[fact.label];
+              return (
+                <span
+                  key={fact.label}
+                  aria-hidden
+                  className="absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center bg-sign font-display text-sm font-bold text-on-accent outline-2 outline-on-accent"
+                  style={{ left: `${at.x}%`, top: `${at.y}%` }}
+                >
+                  {i + 1}
+                </span>
+              );
+            })}
+          </div>
         )}
-      >
-        <ChevronIcon />
-        How it was built
-        <span className="sr-only">, {project.title}</span>
-      </summary>
-      <CaseStudy project={project} />
-      {withLinks && <ProjectLinks project={project} className="mt-5" />}
-      <TagList tags={project.tags} className="mt-5" />
-    </details>
+        <CaseStudy project={project} />
+        <TagList tags={project.tags} className="mt-6" />
+        <ProjectLinks project={project} className="mt-6" />
+      </div>
+      <dl className="grid content-start gap-4 border-t-2 border-dashed border-edge p-5 sm:p-6 md:border-t-0 md:border-l-2">
+        {stub.map((item) => (
+          <div key={item.label}>
+            <dt className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.12em] text-muted">
+              {item.marker && (
+                <span aria-hidden className="grid size-5 place-items-center bg-sign text-on-accent">
+                  {item.marker}
+                </span>
+              )}
+              {item.label}
+            </dt>
+            <dd className="mt-1 font-display text-lg font-bold leading-snug text-ink">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
 function CaseStudy({ project }: { project: Project }) {
   return (
-    <div className="mt-3 space-y-5 max-w-prose">
-      <p className="text-ink leading-relaxed">{project.description}</p>
+    <div className="max-w-prose space-y-5">
+      <p className="leading-relaxed text-ink">{project.description}</p>
       <dl className="space-y-5">
         <div>
-          <dt className="text-sm font-semibold text-ink mb-1">The challenge</dt>
-          <dd className="text-muted leading-relaxed">{project.challenge}</dd>
+          <dt className="mb-1 font-display text-base font-bold text-ink">The challenge</dt>
+          <dd className="leading-relaxed text-muted">{project.challenge}</dd>
         </div>
         {"architecture" in project && (
           <div>
-            <dt className="text-sm font-semibold text-ink mb-1">
-              How it&apos;s built
-            </dt>
-            <dd className="text-muted leading-relaxed">
-              {project.architecture as string}
-            </dd>
+            <dt className="mb-1 font-display text-base font-bold text-ink">How it&apos;s built</dt>
+            <dd className="leading-relaxed text-muted">{project.architecture as string}</dd>
           </div>
         )}
         {"outcome" in project && (
           <div>
-            <dt className="text-sm font-semibold text-ink mb-1">Outcome</dt>
-            <dd className="text-muted leading-relaxed">
-              {project.outcome as string}
-            </dd>
+            <dt className="mb-1 font-display text-base font-bold text-ink">Outcome</dt>
+            <dd className="leading-relaxed text-muted">{project.outcome as string}</dd>
           </div>
         )}
       </dl>
@@ -219,20 +208,11 @@ function CaseStudy({ project }: { project: Project }) {
   );
 }
 
-function TagList({
-  tags,
-  className,
-}: {
-  tags: readonly string[];
-  className?: string;
-}) {
+function TagList({ tags, className }: { tags: readonly string[]; className?: string }) {
   return (
     <ul className={cn("flex flex-wrap gap-2", className)} aria-label="Stack">
       {tags.map((tag) => (
-        <li
-          key={tag}
-          className="font-mono text-xs text-muted border border-line rounded-xs px-2 py-1"
-        >
+        <li key={tag} className="border border-line px-2 py-1 text-xs text-muted">
           {tag}
         </li>
       ))}
@@ -248,21 +228,13 @@ function TagList({
 const SHOT_WIDTH = 1280;
 const SHOT_HEIGHT = 769;
 
-function ProjectImage({
-  src,
-  priority,
-  className,
-}: {
-  src: string;
-  priority: boolean;
-  className?: string;
-}) {
+function ProjectImage({ src, priority }: { src: string; priority: boolean }) {
   const [loaded, setLoaded] = useState(false);
 
   return (
     <>
-      {!loaded && <div className="absolute inset-0 bg-line animate-pulse" />}
-      {/* alt="" — the title is announced by the heading right below. */}
+      {!loaded && <div className="absolute inset-0 bg-line" />}
+      {/* alt="" — the destination names the project right above. */}
       <img
         src={src}
         alt=""
@@ -276,9 +248,8 @@ function ProjectImage({
           if (el?.complete) setLoaded(true);
         }}
         className={cn(
-          "absolute inset-0 w-full h-full object-cover transition-opacity duration-200",
+          "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
           loaded ? "opacity-100" : "opacity-0",
-          className,
         )}
       />
     </>
@@ -286,49 +257,36 @@ function ProjectImage({
 }
 
 /**
- * Demo first, source second, and nothing when a project has neither. Text
- * links rather than buttons: the page has one filled button (the hero's), and
- * a tile full of them would compete with it. Each link carries the project
- * name for screen readers.
+ * Demo first, source second, and nothing when a project has neither. Each
+ * link carries the project name for screen readers; a password-gated demo
+ * says its password beside the link.
  */
-function ProjectLinks({
-  project,
-  className,
-}: {
-  project: Project;
-  className?: string;
-}) {
-  const hasGithub = "github" in project && Boolean(project.github);
-  const hasDemo = "demo" in project && Boolean(project.demo);
+function ProjectLinks({ project, className }: { project: Project; className?: string }) {
+  const github = "github" in project ? project.github : undefined;
+  const demo = "demo" in project ? project.demo : undefined;
+  const password = "demoPassword" in project ? project.demoPassword : undefined;
 
-  if (!hasGithub && !hasDemo) return null;
+  if (!github && !demo) return null;
 
   const base = cn(
-    "inline-flex items-center gap-1.5 rounded-md min-h-11 text-sm font-semibold transition-colors duration-150",
+    "inline-flex min-h-11 items-center gap-1.5 font-display text-base font-bold uppercase tracking-[0.06em] text-ink underline decoration-sign decoration-2 underline-offset-4",
     FOCUS_RING,
   );
 
   return (
-    <div className={cn("flex gap-5 flex-wrap", className)}>
-      {hasDemo && (
-        <a
-          href={project.demo as string}
-          className={cn(base, "text-accent hover:underline underline-offset-4")}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <ExternalIcon />
-          Live demo
-          <span className="sr-only"> for {project.title}</span>
-        </a>
+    <div className={cn("flex flex-wrap items-center gap-x-6 gap-y-2", className)}>
+      {demo && (
+        <span className="inline-flex flex-wrap items-center gap-x-3">
+          <a href={demo} data-cursor="DEMO ↗" className={base} target="_blank" rel="noopener noreferrer">
+            <ExternalIcon />
+            Live demo
+            <span className="sr-only"> for {project.title}</span>
+          </a>
+          {password && <span className="text-sm text-muted">Password: {password}</span>}
+        </span>
       )}
-      {hasGithub && (
-        <a
-          href={project.github as string}
-          className={cn(base, "text-muted hover:text-ink")}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+      {github && (
+        <a href={github} data-cursor="SOURCE ↗" className={base} target="_blank" rel="noopener noreferrer">
           <GithubIcon />
           Source
           <span className="sr-only"> for {project.title}</span>
@@ -342,17 +300,17 @@ function ProjectLinks({
  * Points right when the disclosure is shut and down when it is open. The
  * rotation rides the global prefers-reduced-motion backstop in index.css.
  */
-export function ChevronIcon() {
+export function ChevronIcon({ className }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      className="h-4 w-4 shrink-0 transition-transform duration-150 group-open:rotate-90"
+      className={cn("h-4 w-4 shrink-0 transition-transform duration-150 group-open:rotate-90", className)}
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
       aria-hidden
     >
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+      <path strokeLinecap="square" strokeWidth={2.5} d="M9 5l7 7-7 7" />
     </svg>
   );
 }
@@ -368,7 +326,7 @@ function GithubIcon() {
 function ExternalIcon() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+      <path strokeLinecap="square" strokeWidth={2.5} d="M14 4h6v6M20 4L10 14M18 14v6H4V6h6" />
     </svg>
   );
 }

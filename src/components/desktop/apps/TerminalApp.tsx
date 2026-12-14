@@ -93,7 +93,7 @@ export default function TerminalApp() {
 
   return (
     <div
-      className="h-full bg-sheet text-sheet-ink font-mono text-sm p-3 overflow-auto"
+      className="h-full bg-board text-board-ink font-mono text-sm p-3 overflow-auto"
       onClick={(e) => {
         const input = e.currentTarget.querySelector("input") as HTMLInputElement | null;
         input?.focus();
@@ -104,23 +104,23 @@ export default function TerminalApp() {
           {l.type === "input" ? (
             <span>
               <span className="text-accent-fill">jeric@portfolio</span>
-              <span className="text-sheet-line">:~$ </span>
+              <span className="text-led">:~$ </span>
               {l.text}
             </span>
           ) : (
-            <span className="text-sheet-muted">{l.text}</span>
+            <span className="text-board-muted">{l.text}</span>
           )}
         </div>
       ))}
       <form onSubmit={submit} className="flex items-center">
         <span className="text-accent-fill">jeric@portfolio</span>
-        <span className="text-sheet-line mr-1">:~$</span>
+        <span className="text-led mr-1">:~$</span>
         <input
           autoFocus
           aria-label="Terminal command"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          className="flex-1 bg-transparent outline-hidden text-sheet-ink"
+          className="flex-1 bg-transparent outline-hidden text-board-ink"
           spellCheck={false}
           autoComplete="off"
         />

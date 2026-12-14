@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-/** ISO timestamp of the build, injected by vite.config.ts. */
+/** The build day as an ISO date ("YYYY-MM-DD"), injected by vite.config.ts. */
 declare const __BUILD_DATE__: string;
 
 interface ImportMetaEnv {
