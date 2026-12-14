@@ -18,10 +18,12 @@ export default function SkillsSection() {
   );
 }
 
-// Plain grouped rows: a group title and a chip row. A chip that maps to at
-// least one project is a link back up to the filtered work, shown in the
-// accent with its project count; the rest are inert labels. The difference is
-// visible at rest, not only on hover, so it holds on touch screens.
+// Grouped rows of luggage tags: a group title and a row of tags. A tag that
+// maps to at least one project is a link back up to the filtered board: an
+// inked tag with its project count in a yellow cell; the rest are faint
+// paper tags. The
+// difference is visible at rest, not only on hover, so it holds on touch
+// screens.
 export function StackBlock({
   onSkillSelect,
 }: {
@@ -31,14 +33,15 @@ export function StackBlock({
     <div className="space-y-6">
       {profile.skillGroups.map((group) => (
         <div key={group.title}>
-          <h4 className="text-sm font-semibold text-ink mb-3">{group.title}</h4>
+          <h4 className="mb-3 font-display text-base font-bold text-ink">{group.title}</h4>
           <div className="flex flex-wrap gap-2">
             {group.items.map((item) => {
               const projectCount = onSkillSelect
                 ? countProjectsUsingSkill(item)
                 : 0;
-              const chipClass =
-                "text-sm px-3 py-1.5 rounded-md border transition-colors duration-150";
+              // The punched hole of a luggage tag, at its left end.
+              const tagClass =
+                "relative inline-flex items-center py-1.5 pr-3 pl-6 text-sm border transition-colors duration-150 before:absolute before:left-2 before:top-1/2 before:size-1.5 before:-translate-y-1/2 before:border before:border-current before:content-['']";
 
               if (projectCount > 0 && onSkillSelect) {
                 return (
@@ -48,13 +51,13 @@ export function StackBlock({
                     onClick={() => onSkillSelect(item)}
                     title={`View ${projectCount} project${projectCount > 1 ? "s" : ""} using ${item}`}
                     className={cn(
-                      chipClass,
-                      "border-accent/50 text-accent hover:border-accent hover:bg-accent/10",
+                      tagClass,
+                      "border-ink bg-surface font-bold text-ink hover:border-sign hover:bg-sign hover:text-on-accent",
                       FOCUS_RING,
                     )}
                   >
                     {item}
-                    <span className="ml-2 font-mono text-xs" aria-hidden>
+                    <span className="ml-2 bg-sign px-1.5 font-display text-xs text-on-accent" aria-hidden>
                       {projectCount}
                     </span>
                     <span className="sr-only">
@@ -67,7 +70,7 @@ export function StackBlock({
               return (
                 <span
                   key={item}
-                  className={cn(chipClass, "bg-surface border-line text-muted")}
+                  className={cn(tagClass, "border-line bg-surface text-muted")}
                 >
                   {item}
                 </span>

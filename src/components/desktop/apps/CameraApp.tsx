@@ -144,7 +144,7 @@ export default function CameraApp() {
           if (ctx) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             for (const landmarks of result.landmarks) {
-              ctx.strokeStyle = "#60a5fa";
+              ctx.strokeStyle = "#ffcc00";
               ctx.lineWidth = 3;
               for (const c of CONNECTIONS) {
                 const a = landmarks[c.start];
@@ -154,7 +154,7 @@ export default function CameraApp() {
                 ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
                 ctx.stroke();
               }
-              ctx.fillStyle = "#ffffff";
+              ctx.fillStyle = "#f3efe4";
               for (const p of landmarks) {
                 ctx.beginPath();
                 ctx.arc(
@@ -203,7 +203,7 @@ export default function CameraApp() {
 
       <div
         style={{ aspectRatio }}
-        className="relative w-full max-w-md max-h-[70vh] rounded-lg overflow-hidden bg-gray-900 flex items-center justify-center"
+        className="relative w-full max-w-md max-h-[70vh] rounded-xs overflow-hidden bg-board flex items-center justify-center"
       >
         <video
           ref={videoRef}
@@ -218,23 +218,23 @@ export default function CameraApp() {
           aria-hidden
         />
         {countdown !== null && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
+          <div className="absolute inset-0 flex items-center justify-center bg-board/50 pointer-events-none">
             <span
               role="status"
               aria-label={`Photo in ${countdown}`}
-              className="font-mono text-8xl font-bold text-white drop-shadow-lg"
+              className="font-display text-8xl font-bold text-board-ink"
             >
               {countdown}
             </span>
           </div>
         )}
         {status !== "live" && (
-          <div className="text-center px-6 text-gray-300">
+          <div className="text-center px-6 text-board-muted">
             {status === "idle" && (
               <button
                 type="button"
                 onClick={start}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent-fill hover:opacity-90 text-on-accent text-sm font-bold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xs bg-accent-fill hover:opacity-90 text-on-accent text-sm font-bold transition-colors"
               >
                 <Camera size={16} />
                 Enable camera
@@ -253,7 +253,7 @@ export default function CameraApp() {
                 <button
                   type="button"
                   onClick={start}
-                  className="text-[#FFB547] text-sm underline underline-offset-4"
+                  className="text-sign text-sm underline underline-offset-4"
                 >
                   Try again
                 </button>
@@ -276,7 +276,7 @@ export default function CameraApp() {
               onClick={() => (hands === "on" ? stopHands() : startHands())}
               disabled={hands === "loading"}
               aria-pressed={hands === "on"}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-colors disabled:opacity-60 ${
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xs text-sm font-bold transition-colors disabled:opacity-60 ${
                 hands === "on"
                   ? "bg-accent-fill hover:opacity-90 text-on-accent"
                   : "border border-muted text-ink hover:border-accent"
@@ -288,7 +288,7 @@ export default function CameraApp() {
             <button
               type="button"
               onClick={capture}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent-fill hover:opacity-90 text-on-accent text-sm font-bold transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xs bg-accent-fill hover:opacity-90 text-on-accent text-sm font-bold transition-colors"
             >
               <Camera size={14} />
               Snap
@@ -297,7 +297,7 @@ export default function CameraApp() {
               type="button"
               onClick={() => setMirror((m) => !m)}
               aria-pressed={mirror}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-muted text-ink text-sm font-medium hover:border-accent transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xs border border-muted text-ink text-sm font-medium hover:border-accent transition-colors"
             >
               <RefreshCcw size={14} />
               Mirror {mirror ? "on" : "off"}
@@ -305,7 +305,7 @@ export default function CameraApp() {
             <button
               type="button"
               onClick={stop}
-              className="px-4 py-2 rounded-full border border-muted text-ink text-sm font-medium hover:border-red-500 transition-colors"
+              className="px-4 py-2 rounded-xs border border-muted text-ink text-sm font-medium hover:border-sign transition-colors"
             >
               Stop
             </button>
@@ -331,13 +331,13 @@ export default function CameraApp() {
           <img
             src={snapshot}
             alt="Captured snapshot"
-            className="w-full rounded-lg border border-line"
+            className="w-full rounded-xs border border-line"
           />
           <div className="flex gap-2">
             <a
               href={snapshot}
               download="camera-snapshot.png"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent-fill hover:opacity-90 text-on-accent text-sm font-bold transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xs bg-accent-fill hover:opacity-90 text-on-accent text-sm font-bold transition-colors"
             >
               <Download size={14} />
               Download
@@ -345,7 +345,7 @@ export default function CameraApp() {
             <button
               type="button"
               onClick={() => setSnapshot(null)}
-              className="px-4 py-2 rounded-full border border-muted text-ink text-sm font-medium"
+              className="px-4 py-2 rounded-xs border border-muted text-ink text-sm font-medium"
             >
               Clear
             </button>

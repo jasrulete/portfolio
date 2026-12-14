@@ -2,8 +2,10 @@ import { useState } from "react";
 import { cn } from "../../lib/utils";
 import { profile } from "../data/profile";
 import { useActiveSection } from "../hooks/use-active-section";
-import { FOCUS_RING } from "./focus-ring";
-import { Wordmark } from "./wordmark";
+import { INTRO_BEATS } from "../hooks/use-intro";
+import { FlapRow } from "./flap-row";
+import { BOARD_FOCUS_RING, SIGN_FOCUS_RING } from "./focus-ring";
+import { JrMark } from "./wordmark";
 
 interface NavbarProps {
   darkMode: boolean;
@@ -13,15 +15,34 @@ interface NavbarProps {
 }
 
 // Order mirrors the section order in App.tsx. "Home" is omitted because the
-// wordmark to the left of this list already links to #home. The projects
+// JR mark to the left of this list already links to #home. The projects
 // section is labelled "Work" but keeps its `projects` id so old deep links
-// still land.
+// still land. Each link carries a gate code; the code is decoration, so the
+// link's name stays the plain label.
 const navLinks = [
-  { href: "#projects", id: "projects", label: "Work" },
-  { href: "#experience", id: "experience", label: "Experience" },
-  { href: "#about", id: "about", label: "About" },
-  { href: "#contact", id: "contact", label: "Contact" },
+  { href: "#projects", id: "projects", label: "Work", gate: "D1" },
+  { href: "#experience", id: "experience", label: "Experience", gate: "D2" },
+  { href: "#about", id: "about", label: "About", gate: "D3" },
+  { href: "#contact", id: "contact", label: "Contact", gate: "D4" },
 ];
+
+const QUIET =
+  "text-board-muted hover:text-board-ink transition-colors duration-150";
+const SIGN_BUTTON =
+  "bg-sign text-on-accent font-display font-bold uppercase tracking-[0.06em] transition-colors duration-150 hover:bg-board-ink";
+
+function GateCode({ code }: { code: string }) {
+  return <FlapRow text={code} decorative introDelayMs={INTRO_BEATS.nav} className="flap-row--sign text-xs" />;
+}
+
+/** "OS MODE, GATE 0": the name keeps the visible words and says what it does. */
+function OsLabel() {
+  return (
+    <>
+      <span className="sr-only">Open </span>OS mode, gate 0
+    </>
+  );
+}
 
 export default function Navbar({
   darkMode,
@@ -33,11 +54,12 @@ export default function Navbar({
   const activeSection = useActiveSection();
 
   return (
-    <nav className="sticky top-0 z-50 bg-canvas/95 border-b border-line">
+    <nav className="sticky top-0 z-50 bg-board text-board-ink border-b border-board-line">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <a href="#home" className={cn("rounded-sm text-lg text-ink", FOCUS_RING)}>
-            <Wordmark />
+          <a href="#home" className={cn("block", BOARD_FOCUS_RING)}>
+            <JrMark />
+            <span className="sr-only">Jeric Rulete, home</span>
           </a>
 
           {/* The full row needs lg: eight controls crowd a 768px tablet, so
@@ -47,17 +69,17 @@ export default function Navbar({
               <a
                 key={link.href}
                 href={link.href}
+                aria-current={activeSection === link.id ? "true" : undefined}
                 className={cn(
-                  "relative px-3 py-2.5 text-sm font-medium rounded-md transition-colors duration-150",
-                  FOCUS_RING,
-                  activeSection === link.id
-                    ? "text-accent"
-                    : "text-muted hover:text-ink",
+                  "relative flex items-center gap-2 px-3 py-2.5 font-display text-base font-medium tracking-[0.02em]",
+                  BOARD_FOCUS_RING,
+                  activeSection === link.id ? "text-board-ink" : QUIET,
                 )}
               >
                 {link.label}
+                <GateCode code={link.gate} />
                 {activeSection === link.id && (
-                  <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-accent" />
+                  <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-sign" />
                 )}
               </a>
             ))}
@@ -65,21 +87,15 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={onOpenOs}
-                className={cn(
-                  "ml-3 px-3 py-2 rounded-md border border-line text-sm font-medium text-ink hover:border-accent transition-colors duration-150",
-                  FOCUS_RING,
-                )}
+                className={cn("ml-3 px-3 py-2 text-sm", SIGN_BUTTON, SIGN_FOCUS_RING)}
               >
-                Open OS mode
+                <OsLabel />
               </button>
             )}
             <a
               href={profile.resumeUrl}
               download="Jeric-Rulete_Resume.pdf"
-              className={cn(
-                "px-3 py-2.5 rounded-md text-sm font-medium text-muted hover:text-ink transition-colors duration-150",
-                FOCUS_RING,
-              )}
+              className={cn("px-3 py-2.5 font-display text-base font-medium", QUIET, BOARD_FOCUS_RING)}
             >
               Résumé
             </a>
@@ -89,12 +105,13 @@ export default function Navbar({
                 onClick={onOpenPalette}
                 aria-label="Open command palette"
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-2 rounded-md border border-line text-muted hover:text-ink transition-colors duration-150",
-                  FOCUS_RING,
+                  "flex items-center gap-1.5 px-2.5 py-2 border border-board-edge",
+                  QUIET,
+                  BOARD_FOCUS_RING,
                 )}
               >
                 <SearchIcon />
-                <kbd className="font-mono text-xs">Ctrl K</kbd>
+                <kbd className="font-display text-xs font-bold tracking-[0.06em]">CTRL K</kbd>
               </button>
             )}
             <DarkModeToggle darkMode={darkMode} onToggle={toggleDarkMode} />
@@ -105,10 +122,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className={cn(
-                "p-2.5 rounded-md text-ink hover:bg-surface transition-colors duration-150",
-                FOCUS_RING,
-              )}
+              className={cn("p-2.5 text-board-ink hover:bg-board-line transition-colors duration-150", BOARD_FOCUS_RING)}
               aria-label="Toggle menu"
               aria-expanded={isMenuOpen}
             >
@@ -125,21 +139,23 @@ export default function Navbar({
           isMenuOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0",
         )}
       >
-        <div className="px-4 pt-2 pb-4 space-y-1 bg-canvas border-t border-line">
+        <div className="px-4 pt-2 pb-4 space-y-1 bg-board border-t border-board-line">
           {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
+              aria-current={activeSection === link.id ? "true" : undefined}
               className={cn(
-                "block px-3 py-2.5 rounded-md transition-colors duration-150",
-                FOCUS_RING,
+                "flex items-center justify-between px-3 py-2.5 font-display text-lg font-medium transition-colors duration-150",
+                BOARD_FOCUS_RING,
                 activeSection === link.id
-                  ? "bg-surface text-accent"
-                  : "text-ink hover:bg-surface",
+                  ? "bg-board-line text-board-ink"
+                  : "text-board-ink hover:bg-board-line",
               )}
               onClick={() => setIsMenuOpen(false)}
             >
               {link.label}
+              <GateCode code={link.gate} />
             </a>
           ))}
           <div className="grid grid-cols-2 gap-2 pt-2">
@@ -150,12 +166,9 @@ export default function Navbar({
                   setIsMenuOpen(false);
                   onOpenOs();
                 }}
-                className={cn(
-                  "px-3 py-3 rounded-md border border-line text-sm font-medium text-ink",
-                  FOCUS_RING,
-                )}
+                className={cn("px-3 py-3 text-sm", SIGN_BUTTON, SIGN_FOCUS_RING)}
               >
-                Open OS mode
+                <OsLabel />
               </button>
             )}
             <a
@@ -163,8 +176,8 @@ export default function Navbar({
               download="Jeric-Rulete_Resume.pdf"
               onClick={() => setIsMenuOpen(false)}
               className={cn(
-                "px-3 py-3 rounded-md border border-line text-center text-sm font-medium text-ink",
-                FOCUS_RING,
+                "px-3 py-3 border border-board-edge text-center font-display text-base font-medium text-board-ink",
+                BOARD_FOCUS_RING,
               )}
             >
               Résumé
@@ -187,10 +200,7 @@ function DarkModeToggle({
     <button
       type="button"
       onClick={onToggle}
-      className={cn(
-        "p-2.5 rounded-md text-muted hover:text-ink transition-colors duration-150",
-        FOCUS_RING,
-      )}
+      className={cn("p-2.5", QUIET, BOARD_FOCUS_RING)}
       aria-label="Toggle dark mode"
       aria-pressed={darkMode}
     >

@@ -93,7 +93,7 @@ export default function TerminalApp() {
 
   return (
     <div
-      className="h-full bg-gray-950 text-green-400 font-mono text-sm p-3 overflow-auto"
+      className="h-full bg-board text-board-ink font-mono text-sm p-3 overflow-auto"
       onClick={(e) => {
         const input = e.currentTarget.querySelector("input") as HTMLInputElement | null;
         input?.focus();
@@ -103,24 +103,24 @@ export default function TerminalApp() {
         <div key={i} className="whitespace-pre-wrap mb-1">
           {l.type === "input" ? (
             <span>
-              <span className="text-[#FFB547]">jeric@portfolio</span>
-              <span className="text-gray-400">:~$ </span>
+              <span className="text-accent-fill">jeric@portfolio</span>
+              <span className="text-led">:~$ </span>
               {l.text}
             </span>
           ) : (
-            <span className="text-gray-300">{l.text}</span>
+            <span className="text-board-muted">{l.text}</span>
           )}
         </div>
       ))}
       <form onSubmit={submit} className="flex items-center">
-        <span className="text-[#FFB547]">jeric@portfolio</span>
-        <span className="text-gray-400 mr-1">:~$</span>
+        <span className="text-accent-fill">jeric@portfolio</span>
+        <span className="text-led mr-1">:~$</span>
         <input
           autoFocus
           aria-label="Terminal command"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          className="flex-1 bg-transparent outline-hidden text-green-400"
+          className="flex-1 bg-transparent outline-hidden text-board-ink"
           spellCheck={false}
           autoComplete="off"
         />

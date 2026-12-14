@@ -107,7 +107,7 @@ export default function GestureApp() {
             if (ctx) {
               ctx.clearRect(0, 0, canvas.width, canvas.height);
               for (const landmarks of result.landmarks) {
-                ctx.strokeStyle = "#60a5fa";
+                ctx.strokeStyle = "#ffcc00";
                 ctx.lineWidth = 3;
                 for (const c of CONNECTIONS) {
                   const a = landmarks[c.start];
@@ -117,7 +117,7 @@ export default function GestureApp() {
                   ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
                   ctx.stroke();
                 }
-                ctx.fillStyle = "#ffffff";
+                ctx.fillStyle = "#f3efe4";
                 for (const p of landmarks) {
                   ctx.beginPath();
                   ctx.arc(
@@ -180,7 +180,7 @@ export default function GestureApp() {
 
       <div
         style={{ aspectRatio }}
-        className="relative w-full max-w-md max-h-[70vh] rounded-lg overflow-hidden bg-gray-900 flex items-center justify-center"
+        className="relative w-full max-w-md max-h-[70vh] rounded-xs overflow-hidden bg-board flex items-center justify-center"
       >
         <video
           ref={videoRef}
@@ -195,12 +195,12 @@ export default function GestureApp() {
           aria-hidden
         />
         {status !== "live" && (
-          <div className="text-center px-6 text-gray-300">
+          <div className="text-center px-6 text-board-muted">
             {status === "idle" && (
               <button
                 type="button"
                 onClick={start}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent-fill hover:opacity-90 text-on-accent text-sm font-bold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xs bg-accent-fill hover:opacity-90 text-on-accent text-sm font-bold transition-colors"
               >
                 <Camera size={16} />
                 Enable camera
@@ -219,7 +219,7 @@ export default function GestureApp() {
                 <button
                   type="button"
                   onClick={start}
-                  className="text-[#FFB547] text-sm underline underline-offset-4"
+                  className="text-sign text-sm underline underline-offset-4"
                 >
                   Try again
                 </button>
@@ -260,7 +260,7 @@ export default function GestureApp() {
               detected.map((g, i) => (
                 <div
                   key={`${g.label}-${i}`}
-                  className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-surface"
+                  className="flex items-center gap-3 px-4 py-2.5 rounded-xs border border-line bg-surface"
                 >
                   <span className="text-3xl" aria-hidden>
                     {g.emoji}
@@ -277,7 +277,7 @@ export default function GestureApp() {
           <button
             type="button"
             onClick={stop}
-            className="px-4 py-2 rounded-full border border-muted text-ink text-sm font-medium hover:border-red-500 transition-colors"
+            className="px-4 py-2 rounded-xs border border-muted text-ink text-sm font-medium hover:border-sign transition-colors"
           >
             Stop camera
           </button>

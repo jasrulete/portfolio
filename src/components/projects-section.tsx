@@ -1,15 +1,25 @@
+import { useEffect } from "react";
 import { cn } from "../../lib/utils";
+import { boardRows, type BoardProject } from "../data/board";
 import { profile } from "../data/profile";
 import { normalizeSkill } from "../data/skill-match";
+import { hashId } from "../smooth-scroll";
 import { FOCUS_RING } from "./focus-ring";
-import { OsModeTile } from "./os-mode-tile";
-import { FeatureTile, ProjectRow, ProjectTile } from "./project-card";
+import { LedTicker } from "./led-ticker";
+import { OsModeRow } from "./os-mode-row";
+import { DEPARTURE_COLS, DepartureRow } from "./project-card";
 import SectionHeading from "./section-heading";
 
-// Selected work: tiles for the projects with the most behind them, then the
-// OS-mode tile, then a plain list for research and smaller work. Which group a
-// project lands in is its `tier` in profile.ts. A skill filter applies to both
-// groups, and a group with nothing left disappears, heading and all.
+// Selected work as the departures board: every project in profile.ts order,
+// each row closed until it is opened into its boarding pass, then OS mode at
+// gate 0 and the LED announcements on the classic page. A skill filter dims
+// the rows it misses rather than removing them, so the board keeps its shape
+// and nothing jumps.
+
+const PROJECTS: readonly BoardProject[] = profile.projects;
+const ROWS = boardRows(PROJECTS);
+const HEADER = ["Date", "Flight", "Destination", "Tests", "Link", "Status"];
+
 export default function Projects({
   activeTag = null,
   onClearTag,
@@ -17,38 +27,53 @@ export default function Projects({
 }: {
   activeTag?: string | null;
   onClearTag?: () => void;
-  /** Present only on the classic page, so the OS's own Projects app has no tile. */
-  onOpenOs?: () => void;
+  /** Present only on the classic page, so the OS's own Projects app has no OS row. */
+  onOpenOs?: (preview?: HTMLElement | null) => void;
 }) {
-  const filtered = activeTag
-    ? profile.projects.filter((p) =>
-        p.tags.some((t) => normalizeSkill(t) === normalizeSkill(activeTag)),
-      )
-    : profile.projects;
+  const matches = (tags: readonly string[]) =>
+    !activeTag || tags.some((t) => normalizeSkill(t) === normalizeSkill(activeTag));
+  const matchCount = profile.projects.filter((p) => matches(p.tags)).length;
 
-  const tiled = filtered.filter((p) => p.tier !== "list");
-  const listed = filtered.filter((p) => p.tier === "list");
-  const showOsTile = Boolean(onOpenOs) && !activeTag;
+  // Every pass starts closed, so a link to one (the hero board's
+  // destinations, a #pass-… deep link) opens it on the way there.
+  useEffect(() => {
+    const open = (hash: string) => {
+      const id = hashId(hash);
+      if (!id.startsWith("pass-")) return;
+      const pass = document.getElementById(id);
+      if (pass instanceof HTMLDetailsElement) pass.open = true;
+    };
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.('a[href^="#pass-"]');
+      if (link) open(link.getAttribute("href") ?? "");
+    };
+    const onHash = () => open(window.location.hash);
+    onHash();
+    document.addEventListener("click", onClick);
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, []);
 
   return (
     <section id="projects" className="py-16 sm:py-24 border-t border-line">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionHeading title="Selected work" />
+        <SectionHeading title="Selected work" board="DEPARTURES" />
 
         {activeTag && (
-          <div className="flex mb-8">
+          <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               type="button"
               onClick={() => onClearTag?.()}
               className={cn(
-                "inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-sm text-ink bg-surface border border-accent/60 hover:border-accent transition-colors duration-150",
+                "inline-flex min-h-11 items-center gap-2 border border-ink bg-surface px-4 text-sm text-ink transition-colors duration-150 hover:bg-sign hover:text-on-accent hover:border-sign",
                 FOCUS_RING,
               )}
             >
               Showing projects using
-              <span className="font-mono font-semibold text-accent">
-                {activeTag}
-              </span>
+              <span className="font-bold">{activeTag}</span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 className="h-4 w-4"
@@ -57,56 +82,46 @@ export default function Projects({
                 stroke="currentColor"
                 aria-hidden
               >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <path strokeLinecap="square" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
               </svg>
               <span className="sr-only">Clear skill filter</span>
             </button>
-          </div>
-        )}
-
-        {(tiled.length > 0 || showOsTile) && (
-          <div className="grid grid-cols-1 md:grid-cols-[1.55fr_1fr] gap-4 sm:gap-5">
-            {tiled.map((project, i) =>
-              project.tier === "feature" ? (
-                <FeatureTile key={project.title} project={project} priority={i === 0} />
-              ) : (
-                <ProjectTile key={project.title} project={project} />
-              ),
-            )}
-            {showOsTile && onOpenOs && <OsModeTile onOpen={onOpenOs} />}
-          </div>
-        )}
-
-        {listed.length > 0 && (
-          <div className={tiled.length > 0 || showOsTile ? "mt-14" : undefined}>
-            <h3 className="text-lg font-semibold tracking-tight text-ink mb-3">
-              Research and smaller projects
-            </h3>
-            <div className="border-t border-line">
-              {listed.map((project) => (
-                <ProjectRow key={project.title} project={project} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {filtered.length === 0 && (
-          <div className="py-12">
-            <p className="text-muted">
-              No projects tagged &ldquo;{activeTag}&rdquo; yet.
+            <p className="text-sm text-muted" aria-live="polite">
+              {matchCount === 0
+                ? `No projects tagged “${activeTag}” yet; every row is dimmed.`
+                : `${matchCount} of ${profile.projects.length} projects; the rest are dimmed.`}
             </p>
-            <button
-              type="button"
-              onClick={() => onClearTag?.()}
-              className={cn(
-                "mt-4 inline-flex items-center rounded-md border border-line px-4 py-2.5 text-sm font-semibold text-ink hover:border-accent transition-colors duration-150",
-                FOCUS_RING,
-              )}
-            >
-              Show all projects
-            </button>
           </div>
         )}
+
+        <div className="bg-board text-board-ink">
+          <div
+            aria-hidden
+            className={cn(
+              "hidden gap-x-3 px-4 py-2.5 font-display text-xs font-bold uppercase tracking-[0.12em] text-sign sm:px-6 md:grid",
+              DEPARTURE_COLS,
+            )}
+          >
+            {HEADER.map((label) => (
+              <span key={label} className={label === "Destination" ? "pl-6" : undefined}>
+                {label}
+              </span>
+            ))}
+          </div>
+          <ol>
+            {profile.projects.map((project, i) => (
+              <li key={project.title}>
+                <DepartureRow project={project} row={ROWS[i]} dimmed={!matches(project.tags)} />
+              </li>
+            ))}
+            {onOpenOs && (
+              <li>
+                <OsModeRow onOpen={onOpenOs} />
+              </li>
+            )}
+          </ol>
+          {onOpenOs && <LedTicker />}
+        </div>
       </div>
     </section>
   );

@@ -34,13 +34,13 @@ export default function SnakeApp() {
   const draw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = "#1f2937";
+    ctx.fillStyle = "#141518";
     ctx.fillRect(0, 0, GRID * CELL, GRID * CELL);
-    ctx.fillStyle = "#d97706";
+    ctx.fillStyle = "#ffcc00";
     const f = foodRef.current;
     ctx.fillRect(f.x * CELL + 3, f.y * CELL + 3, CELL - 6, CELL - 6);
     snakeRef.current.forEach((s, i) => {
-      ctx.fillStyle = i === 0 ? "#60a5fa" : "#2563eb";
+      ctx.fillStyle = i === 0 ? "#f3efe4" : "#a8a59c";
       ctx.fillRect(s.x * CELL + 1, s.y * CELL + 1, CELL - 2, CELL - 2);
     });
   }, []);
@@ -130,7 +130,7 @@ export default function SnakeApp() {
         if (d.x === -x && d.y === -y) return;
         nextDirRef.current = { x, y };
       }}
-      className="w-12 h-12 rounded-lg bg-surface text-ink font-bold transition-transform"
+      className="w-12 h-12 rounded-xs bg-surface text-ink font-bold transition-transform"
     >
       {label}
     </button>
@@ -138,7 +138,7 @@ export default function SnakeApp() {
 
   return (
     <div className="p-4 flex flex-col items-center gap-3 select-none">
-      <div className="flex items-center gap-4 font-mono text-sm">
+      <div className="flex items-center gap-4 font-display text-sm font-bold">
         <span>
           Score: <strong className="text-accent">{score}</strong>
         </span>
@@ -146,7 +146,7 @@ export default function SnakeApp() {
         <button
           type="button"
           onClick={() => (gameOver || !running ? reset() : setRunning(false))}
-          className="px-3 py-1 rounded-full bg-accent-fill hover:opacity-90 text-on-accent text-xs font-bold"
+          className="px-3 py-1 rounded-xs bg-accent-fill hover:opacity-90 text-on-accent text-xs font-bold"
         >
           {running ? "Pause" : gameOver ? "Restart" : "Start"}
         </button>
@@ -157,11 +157,11 @@ export default function SnakeApp() {
           ref={canvasRef}
           width={GRID * CELL}
           height={GRID * CELL}
-          className="rounded-lg max-w-full"
+          className="rounded-xs max-w-full"
         />
         {(!running || gameOver) && (
-          <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/50">
-            <p className="text-white text-sm text-center px-4">
+          <div className="absolute inset-0 flex items-center justify-center bg-board/70">
+            <p className="text-board-ink text-sm text-center px-4">
               {gameOver
                 ? `Game over: ${score} point${score === 1 ? "" : "s"}. Space or Restart to retry.`
                 : "Arrows or WASD to move, Space to pause"}

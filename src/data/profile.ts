@@ -4,6 +4,10 @@ export const profile = {
   title: "Full-stack web developer",
   tagline:
     "I build full-stack web apps with Next.js, TypeScript and PostgreSQL, and write the unit, component and end-to-end tests for them.",
+  availability: {
+    headline: "Available now",
+    detail: "for contract work and full-time developer roles",
+  },
   personalEmail: "rulete.jeric@gmail.com",
   /** Inbox for the Get In Touch form (Web3Forms delivers to the email tied to your access key). */
   formEmail: "rulete.jeric@gmail.com",
@@ -118,6 +122,7 @@ export const profile = {
         { value: "8.9 ms", label: "search on 40k rows" },
         { value: "Live", label: "on Vercel" },
       ],
+      tests: [{ count: 262, label: "API tests", ci: true }],
       subtitle: "Personal project",
       period: "July – August 2026",
       description:
@@ -152,6 +157,10 @@ export const profile = {
       tier: "tile",
       summary:
         "A CRM with AI lead scoring that still works with no API key, tested against prompt injection.",
+      tests: [
+        { count: 469, label: "unit tests", ci: true },
+        { count: 45, label: "end-to-end tests", ci: true },
+      ],
       subtitle: "Personal project",
       period: "July 2026 – Present",
       description:
@@ -195,6 +204,7 @@ export const profile = {
       tags: ["Shopify", "Liquid", "JavaScript", "CSS"],
       github: "https://github.com/jasrulete/shopify-kitchen-line-theme",
       demo: "https://kitchen-line-supply.myshopify.com",
+      demoPassword: "jer2x-kls",
       category: "Web",
     },
     {
@@ -202,6 +212,7 @@ export const profile = {
       tier: "list",
       summary:
         "A research pipeline where AI agents look for products people already pay for and plain Python scripts check their work. 504 tests, none of them touch the network.",
+      tests: [{ count: 504, label: "tests, no network", ci: false }],
       subtitle: "Personal project",
       period: "October 2026",
       description:

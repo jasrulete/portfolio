@@ -32,8 +32,9 @@ npm run dev            # http://localhost:5173
 | `npm run lint` | Run ESLint over the repo |
 | `npm run preview` | Serve the production build locally |
 | `npm run deploy` | Manual `gh-pages -d dist` publish (fallback only) |
+| `npm test` | Node's built-in test runner over `tests/*.test.ts` (board data, flap frames, the WebGL gate, brand sweeps) |
 
-There is **no test runner configured**: `npm run test` does not exist.
+There is no browser test runner; check UI changes in `npm run preview`.
 
 ## Environment
 

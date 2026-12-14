@@ -10,8 +10,10 @@ import {
   FileText,
   Mail,
   ArrowRight,
+  RotateCcw,
 } from "lucide-react";
 import { profile } from "../data/profile";
+import { scrollToTarget } from "../smooth-scroll";
 import { osModeForWidth, type ViewMode } from "../view-mode";
 
 interface Command {
@@ -41,6 +43,7 @@ export default function CommandPalette({
   toggleDarkMode,
   setViewMode,
   mode,
+  onReplayIntro,
 }: {
   open: boolean;
   setOpen: (v: boolean) => void;
@@ -48,6 +51,8 @@ export default function CommandPalette({
   toggleDarkMode: () => void;
   setViewMode: (m: ViewMode) => void;
   mode: ViewMode;
+  /** Absent for reduced-motion visitors, who never get the intro. */
+  onReplayIntro?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
@@ -98,7 +103,8 @@ export default function CommandPalette({
           icon: <ArrowRight size={16} />,
           action: () => {
             close();
-            document.getElementById(s.id)?.scrollIntoView();
+            const section = document.getElementById(s.id);
+            if (section) scrollToTarget(section);
           },
         });
       }
@@ -141,6 +147,21 @@ export default function CommandPalette({
               setViewMode("classic");
             },
           },
+      ...(onReplayIntro
+        ? [
+            {
+              id: "replay-intro",
+              label: "Replay intro",
+              hint: "Action",
+              keywords: "intro animation wireframe replay again",
+              icon: <RotateCcw size={16} />,
+              action: () => {
+                close();
+                onReplayIntro();
+              },
+            },
+          ]
+        : []),
       {
         id: "github-profile",
         label: "Open GitHub profile",
@@ -217,7 +238,7 @@ export default function CommandPalette({
     }
 
     return list;
-  }, [mode, darkMode, toggleDarkMode, setViewMode, setOpen]);
+  }, [mode, darkMode, toggleDarkMode, setViewMode, setOpen, onReplayIntro]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -262,14 +283,14 @@ export default function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-70 flex items-start justify-center bg-black/60 px-4 pt-[15vh]"
+      className="fixed inset-0 z-10002 flex items-start justify-center bg-board/70 px-4 pt-[15vh]"
       onClick={() => setOpen(false)}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="w-full max-w-lg rounded-lg bg-surface text-ink border border-line overflow-hidden"
+        className="w-full max-w-lg bg-surface text-ink border border-edge overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-4 border-b border-line">
@@ -288,7 +309,7 @@ export default function CommandPalette({
             aria-activedescendant={activeOption ? `command-option-${activeOption.id}` : undefined}
             className="w-full py-3.5 bg-transparent text-ink placeholder:text-muted rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
           />
-          <kbd className="shrink-0 font-mono text-xs text-muted border border-line rounded-sm px-1.5 py-0.5">
+          <kbd className="shrink-0 font-display text-xs font-bold text-muted border border-line px-1.5 py-0.5">
             ESC
           </kbd>
         </div>
@@ -298,6 +319,7 @@ export default function CommandPalette({
           id="command-palette-listbox"
           role="listbox"
           aria-label="Commands"
+          data-lenis-prevent
           className="max-h-[50vh] overflow-y-auto py-2"
         >
           {filtered.length === 0 && (

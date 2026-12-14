@@ -1,15 +1,64 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { X, Minus, Square, Copy } from "lucide-react";
+import { cn } from "../../../lib/utils";
+import { FlapRow } from "../flap-row";
 import { useWindowManager, type WindowState } from "./window-manager";
 
 const TASKBAR_HEIGHT = 48;
 const MIN_WIDTH = 300;
 const MIN_HEIGHT = 220;
 
+const EASE_DRAFT = "cubic-bezier(0.16, 1, 0.3, 1)";
+const EASE_LEAVE = "cubic-bezier(0.7, 0, 0.84, 0)";
+
+// Inset, because the window clips its edges and the close button sits flush
+// against the right one.
+const TITLE_BUTTON =
+  "flex size-11 items-center justify-center text-board-muted hover:text-board-ink transition-colors duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sign";
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * The transform that lays `el` (origin top left) over `target`'s box, so a
+ * window can grow out of its icon or shrink into its taskbar button. With no
+ * target on screen it falls back to a small settle.
+ */
+function boxOver(el: HTMLElement, target: Element | null) {
+  if (!target) return "translateY(8px) scale(0.98)";
+  const a = el.getBoundingClientRect();
+  const b = target.getBoundingClientRect();
+  return `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${
+    b.width / a.width
+  }, ${b.height / a.height})`;
+}
+
+// The window's children fade in after its outline has travelled, and out
+// before it starts back: the frame is drawn first, then filled.
+function fadeChildren(
+  el: HTMLElement,
+  keyframes: Keyframe[],
+  options: KeyframeAnimationOptions
+) {
+  for (const child of Array.from(el.children)) child.animate(keyframes, options);
+}
+
 export default function Window({ win }: { win: WindowState }) {
-  const { closeWindow, focusWindow, minimizeWindow, toggleMaximize, updateBounds } =
-    useWindowManager();
+  const {
+    activeId,
+    registerExit,
+    closeWindow,
+    focusWindow,
+    minimizeWindow,
+    toggleMaximize,
+    updateBounds,
+  } = useWindowManager();
+  const active = activeId === win.id;
   const rootRef = useRef<HTMLDivElement>(null);
+  // null until first shown; then whether the last state was minimized, which
+  // decides where the window appears from.
+  const wasMinimized = useRef<boolean | null>(null);
   const dragRef = useRef<{
     startX: number;
     startY: number;
@@ -97,6 +146,64 @@ export default function Window({ win }: { win: WindowState }) {
     rootRef.current?.focus();
   }, []);
 
+  // Appear: out of the desktop icon on open, out of the taskbar button on
+  // restore. A layout effect, so the first painted frame is the start pose.
+  useLayoutEffect(() => {
+    if (win.minimized) {
+      wasMinimized.current = true;
+      return;
+    }
+    const from = wasMinimized.current
+      ? `[data-taskbar-id="${win.id}"]`
+      : `[data-os-icon="${win.id}"]`;
+    wasMinimized.current = false;
+    const el = rootRef.current;
+    if (!el || prefersReducedMotion()) return;
+    const duration = 360;
+    el.animate(
+      [
+        { transform: boxOver(el, document.querySelector(from)), backgroundColor: "transparent" },
+        { backgroundColor: "transparent", offset: 0.45 },
+        { transform: "none" },
+      ],
+      { duration, easing: EASE_DRAFT }
+    );
+    fadeChildren(el, [{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration });
+  }, [win.minimized, win.id]);
+
+  // Leave: the reverse, into the icon (close) or the taskbar button
+  // (minimize). The window manager waits for it before changing state.
+  useEffect(
+    () =>
+      registerExit(win.id, (to) => {
+        const el = rootRef.current;
+        if (!el || prefersReducedMotion()) return Promise.resolve();
+        const target = document.querySelector(
+          to === "icon" ? `[data-os-icon="${win.id}"]` : `[data-taskbar-id="${win.id}"]`
+        );
+        const duration = 260;
+        el.style.pointerEvents = "none";
+        fadeChildren(el, [{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], {
+          duration,
+          fill: "forwards",
+        });
+        return el
+          .animate(
+            [
+              { transform: "none" },
+              { backgroundColor: "transparent", offset: 0.4 },
+              { transform: boxOver(el, target), backgroundColor: "transparent" },
+            ],
+            { duration, easing: EASE_LEAVE, fill: "forwards" }
+          )
+          .finished.then(
+            () => undefined,
+            () => undefined
+          );
+      }),
+    [registerExit, win.id]
+  );
+
   if (win.minimized) return null;
 
   const style = win.maximized
@@ -121,27 +228,47 @@ export default function Window({ win }: { win: WindowState }) {
       role="dialog"
       aria-label={win.title}
       tabIndex={-1}
-      className="fixed flex flex-col rounded-lg overflow-hidden shadow-md border border-line bg-surface text-ink outline-hidden"
+      // A black signage panel. The window in front has a lighter edge and a
+      // yellow title; the others step back, as an OS dims an unfocused title
+      // bar.
+      className={cn(
+        "fixed flex flex-col origin-top-left overflow-hidden border bg-board text-ink outline-hidden",
+        active ? "border-board-edge" : "border-board-line"
+      )}
       style={style}
       onPointerDown={() => focusWindow(win.id)}
     >
       <div
-        className="flex items-center justify-between px-3 py-2 bg-canvas border-b border-line cursor-grab active:cursor-grabbing select-none touch-none"
+        className="flex items-center justify-between pl-3 bg-board border-b border-board-line cursor-grab active:cursor-grabbing select-none touch-none"
         onPointerDown={onDragStart}
         onPointerMove={onDragMove}
         onPointerUp={onDragEnd}
         onDoubleClick={() => toggleMaximize(win.id)}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <span className="shrink-0 text-accent">{win.icon}</span>
-          <span className="text-sm font-medium truncate text-ink">
-            {win.title}
+          <span
+            aria-hidden
+            className={cn(
+              "shrink-0 [&_svg]:size-4 transition-colors duration-150",
+              active ? "text-sign" : "text-board-muted"
+            )}
+          >
+            {win.icon}
+          </span>
+          {/* The window's name is its aria-label; the flap title is the sign. */}
+          <span data-dimmed={active ? undefined : ""} className="min-w-0 overflow-hidden">
+            <FlapRow
+              text={win.title.toUpperCase()}
+              trigger="visible"
+              decorative
+              className={cn("flex-nowrap text-sm", active && "flap-row--sign")}
+            />
           </span>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center shrink-0">
           <button
             aria-label="Minimize"
-            className="p-3 rounded-sm hover:bg-line text-muted"
+            className={cn(TITLE_BUTTON, "hover:bg-board-line")}
             onClick={(e) => {
               e.stopPropagation();
               minimizeWindow(win.id);
@@ -151,7 +278,7 @@ export default function Window({ win }: { win: WindowState }) {
           </button>
           <button
             aria-label="Maximize"
-            className="p-3 rounded-sm hover:bg-line text-muted"
+            className={cn(TITLE_BUTTON, "hover:bg-board-line")}
             onClick={(e) => {
               e.stopPropagation();
               toggleMaximize(win.id);
@@ -161,7 +288,7 @@ export default function Window({ win }: { win: WindowState }) {
           </button>
           <button
             aria-label="Close"
-            className="p-3 rounded-sm hover:bg-red-500 hover:text-white text-muted"
+            className={cn(TITLE_BUTTON, "hover:bg-sign hover:text-on-accent")}
             onClick={(e) => {
               e.stopPropagation();
               closeWindow(win.id);
