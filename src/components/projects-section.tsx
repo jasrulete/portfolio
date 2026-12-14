@@ -3,6 +3,7 @@ import { cn } from "../../lib/utils";
 import { boardRows, type BoardProject } from "../data/board";
 import { profile } from "../data/profile";
 import { normalizeSkill } from "../data/skill-match";
+import { hashId } from "../smooth-scroll";
 import { FOCUS_RING } from "./focus-ring";
 import { LedTicker } from "./led-ticker";
 import { OsModeRow } from "./os-mode-row";
@@ -37,8 +38,9 @@ export default function Projects({
   // destinations, a #pass-… deep link) opens it on the way there.
   useEffect(() => {
     const open = (hash: string) => {
-      if (!hash.startsWith("#pass-")) return;
-      const pass = document.getElementById(decodeURIComponent(hash.slice(1)));
+      const id = hashId(hash);
+      if (!id.startsWith("pass-")) return;
+      const pass = document.getElementById(id);
       if (pass instanceof HTMLDetailsElement) pass.open = true;
     };
     const onClick = (e: MouseEvent) => {

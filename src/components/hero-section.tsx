@@ -35,7 +35,7 @@ export default function Hero({ allow3d = true }: { allow3d?: boolean }) {
               </figcaption>
             </figure>
 
-            <h1 data-intro-develop className="mt-6 font-display text-4xl font-bold leading-[1.02] tracking-tight text-ink text-balance sm:text-5xl lg:text-[2.5rem] xl:text-[2.75rem]">
+            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.02] tracking-tight text-ink text-balance sm:text-5xl lg:text-[2.5rem] xl:text-[2.75rem]">
               I build full-stack web apps, and I write the tests that keep them working.
             </h1>
 

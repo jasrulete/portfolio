@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState }
 import { cn } from "../../lib/utils";
 import { IntroContext, useIntroBeat } from "../hooks/use-intro";
 import { usePrefersReducedMotion } from "../hooks/use-prefers-reduced-motion";
-import { FRAME_MS, flapFrames } from "./flap-frames";
+import { FRAME_MS, cycleBasis, flapFrames } from "./flap-frames";
 
 /** Each changing cell's top half swings down over 120ms (index.css, "FLAP CELLS"). */
 const FLIP: Keyframe[] = [
@@ -113,10 +113,7 @@ export function FlapRow({
         land(to);
         return;
       }
-      const length = frames[0].length;
-      const a = from.padEnd(length);
-      const b = to.padEnd(length);
-      const basis = [...a].map((c, i) => (c !== " " || b[i] !== " " ? "x" : " ")).join("");
+      const basis = cycleBasis(from, to);
       let at = -1;
       let raf = 0;
       const tick = (now: number) => {

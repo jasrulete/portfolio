@@ -15,7 +15,7 @@ import {
   type Group,
   type PerspectiveCamera,
 } from "three";
-import { FRAME_MS, WHEEL, flapFrames } from "./flap-frames";
+import { FRAME_MS, WHEEL, queueFlaps, type FlapPlay } from "./flap-frames";
 
 // The WebGL hero board (docs/superpowers/specs, "3D"): the two big rows and
 // the Cebu clock as real split flaps, drawn over the DOM strip in
@@ -152,8 +152,6 @@ type Cell = {
   rippled: number;
 };
 
-type Play = { row: number; frames: string[]; t0: number };
-
 function rgb(css: string, out: Vector3) {
   const [r, g, b] = css.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0];
   out.set(r / 255, g / 255, b / 255);
@@ -170,7 +168,7 @@ function createBoard(texts: readonly string[]) {
   );
   const n = cells.length;
   let shown = [...texts];
-  const plays: Play[] = [];
+  let plays: FlapPlay[] = [];
   let width = 0;
   let height = 0;
 
@@ -304,10 +302,7 @@ function createBoard(texts: readonly string[]) {
     },
 
     setTexts(next: readonly string[], now: number) {
-      next.forEach((text, row) => {
-        if (text === shown[row]) return;
-        plays.push({ row, frames: flapFrames(shown[row], text), t0: now });
-      });
+      plays = queueFlaps(plays, shown, next, now);
       shown = [...next];
     },
 

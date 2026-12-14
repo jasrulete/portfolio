@@ -54,3 +54,37 @@ export function flapFrames(from: string, to: string): string[] {
   }
   return frames;
 }
+
+/**
+ * The cells a row draws while it cycles from `from` to `to`, as a string
+ * whose spaces are the word breaks: the arriving text's, padded to the
+ * frames' length. A cell only the departing text uses is not drawn, so the
+ * row never holds a word longer than the arriving text's longest and keeps
+ * the layout it lands in.
+ */
+export function cycleBasis(from: string, to: string): string {
+  return to.padEnd(Math.max(Array.from(from).length, Array.from(to).length));
+}
+
+/** One row's cycle on the WebGL board: its frames, from `t0`. */
+export type FlapPlay = { row: number; frames: string[]; t0: number };
+
+/**
+ * Queues a cycle for each row whose text changed. A row's earlier cycle is
+ * dropped: the new one starts from the text that one was heading to, and
+ * left queued it could finish last and put the older text back.
+ */
+export function queueFlaps(
+  plays: readonly FlapPlay[],
+  shown: readonly string[],
+  next: readonly string[],
+  now: number,
+): FlapPlay[] {
+  let queued = [...plays];
+  next.forEach((text, row) => {
+    if (text === shown[row]) return;
+    queued = queued.filter((p) => p.row !== row);
+    queued.push({ row, frames: flapFrames(shown[row], text), t0: now });
+  });
+  return queued;
+}

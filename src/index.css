@@ -242,8 +242,9 @@ html.theme-dark {
    from the same constant (INTRO_VARS), so the timings live in one place.
    - 0 ms: the board slides into the layout tilted back in 3D, its cells
      still blank (the wireframe).
-   - --beat-develop: the headline, lede and ID card develop in place,
-     opacity only, so no transform holds back the first-visit LCP.
+   - --beat-develop: the ID card develops in place, opacity only. The
+     headline does not: at opacity 0 it is no LCP candidate, so it is there
+     from the first frame (the first-visit LCP).
    - .intro-leaving: the board pulls back from the tilt and the sign band
      rises. Over an OS the layer fades instead (.intro-layer-leave).
    ------------------------------------------------------------------------ */

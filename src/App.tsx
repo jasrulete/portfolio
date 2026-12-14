@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { cn } from "../lib/utils";
 import Hero from "./components/hero-section";
@@ -15,7 +15,7 @@ import { IntroLayer, IntroSkip } from "./components/intro";
 import { WayfindingCursor } from "./components/wayfinding-cursor";
 import { INTRO_VARS, IntroContext, useIntro } from "./hooks/use-intro";
 import { usePrefersReducedMotion } from "./hooks/use-prefers-reduced-motion";
-import { pauseSmoothScroll, scrollToTarget, startSmoothScroll } from "./smooth-scroll";
+import { landOnHash, pauseSmoothScroll, scrollToTarget, startSmoothScroll } from "./smooth-scroll";
 import { chunk } from "./chunk";
 import { initialViewMode, osModeForWidth, type ViewMode } from "./view-mode";
 
@@ -88,6 +88,12 @@ function App() {
     if (mode !== "classic" || reducedMotion || intro.phase !== "off") return;
     return startSmoothScroll();
   }, [mode, reducedMotion, intro.phase]);
+
+  // A classic page opened at a #section lands there (src/smooth-scroll.ts).
+  const firstMode = useRef(mode);
+  useEffect(() => {
+    if (firstMode.current === "classic") landOnHash();
+  }, []);
 
   // The page holds still while the palette is open; its list scrolls.
   useEffect(() => {

@@ -1,6 +1,6 @@
 # Departure board: rebrand and rebuild
 
-Date: 2026-12-13. Status: draft, waiting for the owner's approval.
+Date: 2026-12-13. Status: built, 2026-12-14 (approved by the owner on 2026-12-13; built in five slices on `claude/portfolio-redesign-animations-d1dbbb`).
 
 ## Intent
 
@@ -353,7 +353,7 @@ announcements show as a static list.
   |---|---|
   | 0.0 s | Blank flap modules (the wireframe) slide into the layout, tilted in 3D |
   | 0.6 s | The flaps cycle to the nav, then NOW BOARDING / JERIC RULETE and the clock |
-  | 0.9 s | The headline, lede and ID card develop in place (no flap), so the first-visit LCP stays near today's |
+  | 0.9 s | The ID card develops in place (no flap). The headline is there from the first frame: held at opacity 0 it is no LCP candidate, which measured 3.6 s against 1.0 s (Task 15) |
   | 1.1 s | Departure rows fill in: date, flight, destination, link |
   | 1.45 s | Rows with stated tests flip their TESTS cell from TESTING to the count, then every row shows its status |
   | 1.8 s | The last row flips to JR-00 OS MODE, GATE 0, BOARDING |
@@ -454,6 +454,18 @@ announcements show as a static list.
   reading the last `largest-contentful-paint` entry from a buffered
   PerformanceObserver.
 - If WebGL fails, the DOM board stays.
+- Measured after the build (2026-12-14, `npm run build`): the main chunk is 113.60 kB
+  gzipped (`index-*.js`, within the 130 kB budget); Lenis and its wiring took it from
+  104.21 to 111.10 kB, and the cursor and the WebGL gate add about 1 kB each. The 3D
+  chunk (`hero-board-3d-*.js`) is 944.8 kB, 254.9 kB gzipped, because react-three-fiber
+  pulls in the whole three namespace; it is fetched after the first frame, on idle, and
+  only for visitors who get the WebGL board. `WebGLRenderer` appears in that chunk only.
+- First-visit LCP, measured like for like (headless Edge, 1366 x 768, warm cache,
+  storage cleared, median of 5, the rollback build `acdcb06` in the same run): 748 ms
+  with the WebGL board and 744 ms with `?board=dom`, against 864 ms for `acdcb06` and
+  848 ms for a repeat visit. The LCP element is the headline in every case, and FCP
+  equals LCP. Before the headline came out of the 0.9 s develop beat, an earlier run of
+  the same harness measured 4712 ms and 3632 ms against 1048 ms.
 
 ## Done when
 

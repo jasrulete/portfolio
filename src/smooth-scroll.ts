@@ -9,7 +9,6 @@ import Lenis from "lenis";
 // index.css only, so nothing here adds an offset.
 
 let lenis: Lenis | null = null;
-let firstStart = true;
 // A scroll asked for while paused. Lenis's start() resets the instance and
 // so cancels a scroll in flight; resuming replays this one instead.
 let pending: [target: string | HTMLElement | number, opts: { immediate?: boolean }] | null = null;
@@ -20,16 +19,6 @@ export function startSmoothScroll(): () => void {
   const instance = new Lenis({ autoRaf: true, lerp: 0.12, anchors: true });
   lenis = instance;
 
-  // A page opened at a #section lands there, whatever the browser's own jump
-  // did before Lenis took over. Only on the first start: a later one (after
-  // the intro, or back from OS mode) keeps the visitor where they are.
-  if (firstStart) {
-    firstStart = false;
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    const target = id ? document.getElementById(id) : null;
-    if (target) instance.scrollTo(target, { immediate: true, force: true });
-  }
-
   return () => {
     instance.destroy();
     if (lenis === instance) {
@@ -37,6 +26,48 @@ export function startSmoothScroll(): () => void {
       pending = null;
     }
   };
+}
+
+/** The id a location hash names; a malformed escape stays as typed. */
+export function hashId(hash: string): string {
+  const raw = hash.replace(/^#/, "");
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+/**
+ * Lands a page opened at a #section on it, with or without Lenis. The
+ * browser's own jump finds nothing, because the sections render after it,
+ * and the web fonts rewrap rows above the target when they arrive, as late
+ * as a frame after `document.fonts.ready`. So it lands now and again on each
+ * change of the page's size until then, unless the visitor scrolls.
+ */
+export function landOnHash(): void {
+  const id = hashId(window.location.hash);
+  const target = id ? document.getElementById(id) : null;
+  if (!target) return;
+  let landed = -1;
+  const observer = new ResizeObserver(() => land());
+  const land = () => {
+    // A page that shrank may have clamped the scroll itself; that is not the
+    // visitor moving.
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (landed >= 0 && Math.abs(window.scrollY - Math.min(landed, max)) >= 2) {
+      observer.disconnect();
+      return;
+    }
+    scrollToTarget(target, { immediate: true });
+    landed = window.scrollY;
+  };
+  land();
+  observer.observe(document.body);
+  // Read after the first landing: its layout is what asks for the fonts.
+  void document.fonts.ready.then(() =>
+    requestAnimationFrame(() => requestAnimationFrame(() => observer.disconnect())),
+  );
 }
 
 /**
