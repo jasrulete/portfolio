@@ -125,6 +125,9 @@ glyph atlas from the loaded Barlow Condensed.
 ## 5. Spacing and radius
 
 - Content width `max-w-6xl`. Gutters `px-4 sm:px-6 lg:px-8` (16 px on phones).
+- The hero splits into board and headline only at the full container
+  (`min-[72rem]`): a board table cannot wrap, and the board's two-thirds of
+  a narrower page is too small for it.
 - Sections `py-16 sm:py-24`, separated by a `border-t border-line` hairline.
 - Prose at `max-w-prose`, with paragraph rhythm in line heights
   (`.prose-flow`).
