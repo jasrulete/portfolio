@@ -5,7 +5,9 @@ import { readdirSync, readFileSync } from "node:fs";
 
 test("the CSP allows the pre-paint script by its exact hash", () => {
   const html = readFileSync("index.html", "utf8");
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+  // The pre-paint script is the only bare <script> tag; the module entry has a src.
+  const start = html.indexOf("<script>") + "<script>".length;
+  const script = html.slice(start, html.indexOf("</script>", start));
   const hash = "sha256-" + createHash("sha256").update(script, "utf8").digest("base64");
   assert.ok(html.includes(`'${hash}'`), hash);
 });
