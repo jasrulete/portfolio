@@ -9,10 +9,11 @@ import SectionHeading from "./section-heading";
 type ExperienceItem = (typeof profile.experience)[number];
 
 // The arrivals board: each developer role is a board row (period, role and
-// company, and AT GATE for the role still going), with its highlights on the
-// concourse under it. Work marked `compact` in profile.ts (volunteering, the
-// family business) gets one line each under "Also", with no status, its
-// details a click away. Education closes the section.
+// company, and AT GATE for the role still going) that opens onto its
+// highlights, so the section starts as a short list. Work marked `compact` in
+// profile.ts (volunteering, the family business) gets one line each under
+// "Also", with no status, its details a click away too. Education closes the
+// section.
 
 /** Period, role and company, status. Below `md` the status moves under the role. */
 const ARRIVAL_COLS = "md:grid-cols-[11rem_minmax(0,1fr)_7rem]";
@@ -43,7 +44,7 @@ export default function ExperienceSection() {
           ))}
 
           {compact.length > 0 && (
-            <div className="pt-10">
+            <div data-reveal className="pt-10">
               <h3 className="mb-2 font-display text-lg font-bold text-ink">Also</h3>
               {compact.map((item) => (
                 <CompactRow key={item.title} item={item} />
@@ -61,28 +62,31 @@ export default function ExperienceSection() {
 function ArrivalRow({ item }: { item: ExperienceItem }) {
   const status = arrivalStatus(item.period);
   return (
-    <article>
-      <div
+    <details className="disclosure-grow group">
+      <summary
+        data-cursor="OPEN →"
         className={cn(
-          "grid gap-x-4 gap-y-1 border-t border-board-line bg-board px-4 py-3 sm:px-6",
+          "grid cursor-pointer list-none gap-x-4 gap-y-1 border-t border-board-line bg-board px-4 py-3 transition-colors duration-150 hover:bg-board-line/50 sm:px-6",
           ARRIVAL_COLS,
+          "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sign",
         )}
       >
-        <p className="font-display text-sm font-bold uppercase tracking-[0.06em] text-board-muted md:pt-1">
+        <span className="font-display text-sm font-bold uppercase tracking-[0.06em] text-board-muted md:pt-1">
           {item.period}
-        </p>
-        <div>
-          <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.03em] text-board-ink">
+        </span>
+        <span>
+          <h3 className="flex items-start gap-2 font-display text-xl font-bold uppercase leading-tight tracking-[0.03em] text-board-ink">
+            <ChevronIcon className="mt-1 text-sign" />
             {item.title}
           </h3>
-          <p className="text-board-muted">{item.org}</p>
-        </div>
-        <div className="mt-1 md:mt-0 md:pt-1">
-          {status && <FlapRow text={status} className="flap-row--sign flex-nowrap text-base" />}
-        </div>
-      </div>
+          <span className="block pl-6 text-board-muted">{item.org}</span>
+        </span>
+        <span className="mt-1 md:mt-0 md:pt-1">
+          {status && <FlapRow text={status} trigger="visible" className="flap-row--sign flex-nowrap text-base" />}
+        </span>
+      </summary>
       <Highlights items={item.highlights} className="py-5 pr-4 pl-9 sm:pr-6 sm:pl-11 md:pl-[13.5rem]" />
-    </article>
+    </details>
   );
 }
 
@@ -133,7 +137,7 @@ function Education() {
   const { education, cvUrl } = profile;
 
   return (
-    <div className="pt-12">
+    <div data-reveal className="pt-12">
       <h3 className="mb-4 font-display text-2xl font-bold text-ink">Education</h3>
       <article className="grid gap-1 border-t border-line pt-5 md:grid-cols-[11rem_1fr] md:gap-x-10">
         <p className="font-display text-sm font-bold uppercase tracking-[0.06em] text-muted md:pt-1">

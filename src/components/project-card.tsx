@@ -68,7 +68,6 @@ export function DepartureRow({
   return (
     <details
       id={`pass-${row.flight}`}
-      open={project.tier !== "list"}
       data-dimmed={dimmed ? "" : undefined}
       className="disclosure-grow group border-t border-board-line"
     >
@@ -81,10 +80,10 @@ export function DepartureRow({
         )}
       >
         <span className={WIDE}>
-          <FlapRow text={row.date} className={ONE_LINE} />
+          <FlapRow text={row.date} trigger="visible" className={ONE_LINE} />
         </span>
         <span className={WIDE}>
-          <FlapRow text={row.flight} className={ONE_LINE} />
+          <FlapRow text={row.flight} trigger="visible" className={ONE_LINE} />
         </span>
         <h3 className="flex items-start gap-2 font-display text-lg font-bold uppercase leading-tight tracking-[0.04em] text-board-ink [[data-dimmed]_&]:text-board-muted">
           <ChevronIcon className="mt-1 text-sign" />
@@ -93,16 +92,16 @@ export function DepartureRow({
         <span className={WIDE}>
           {row.tests && (
             <>
-              <FlapRow text={row.tests} decorative className={ONE_LINE} />
+              <FlapRow text={row.tests} trigger="visible" decorative className={ONE_LINE} />
               <span className="sr-only">{row.testsSpoken}</span>
             </>
           )}
         </span>
         <span className={WIDE}>
-          <FlapRow text={row.link} className={ONE_LINE} />
+          <FlapRow text={row.link} trigger="visible" className={ONE_LINE} />
         </span>
         <span>
-          <FlapRow text={dimmed ? "" : row.status} className={ONE_LINE} />
+          <FlapRow text={dimmed ? "" : row.status} trigger="visible" className={ONE_LINE} />
         </span>
         <span className="col-span-full max-w-prose pl-6 text-sm leading-relaxed text-board-muted md:col-start-3 md:pl-6">
           {project.summary}

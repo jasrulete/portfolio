@@ -14,19 +14,19 @@ export default function AboutSection({
         <SectionHeading title="About" board="LOUNGE" />
 
         <div className="prose-flow max-w-prose text-lg text-muted leading-relaxed">
-          <p>
+          <p data-reveal>
             I&apos;m a full-stack web developer in Cebu City. I graduated with a
             BS in Computer Science from the University of the Philippines Cebu
             in July 2026, and I&apos;m doing contract development work now.
             I&apos;m open to software developer, web developer and QA engineer
             roles.
           </p>
-          <p>
+          <p data-reveal>
             Most of my work is Next.js and TypeScript over PostgreSQL or
             SQLite, plus Shopify themes in Liquid. I care about the part after
             it works: the tests, the edge cases and the write-up.
           </p>
-          <p>
+          <p data-reveal>
             My thesis was a smart-home IoT security framework that picks
             between AES-128 and ChaCha20 for each device based on its context.
             I also co-wrote an agent-based model of bridge degradation in
@@ -35,7 +35,7 @@ export default function AboutSection({
           </p>
         </div>
 
-        <div className="mt-14">
+        <div data-reveal className="mt-14">
           {/* scroll-mt clears the sticky navbar for the palette's "Go to Stack". */}
           <h3
             id="stack"

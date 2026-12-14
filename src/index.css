@@ -219,6 +219,113 @@ html.theme-dark {
 }
 
 /* ------------------------------------------------------------------------
+   THE INTRO (src/hooks/use-intro.ts, src/components/intro.tsx)
+
+   Class-driven: a skip removes `.intro`, so everything is finished at once
+   with no timeline to kill. The flap rows time their own beats from
+   INTRO_BEATS; the CSS beats read theirs from custom properties set inline
+   from the same constant (INTRO_VARS), so the timings live in one place.
+   - 0 ms: the board slides into the layout tilted back in 3D, its cells
+     still blank (the wireframe).
+   - --beat-develop: the headline, lede and ID card develop in place,
+     opacity only, so no transform holds back the first-visit LCP.
+   - .intro-leaving: the board pulls back from the tilt and the sign band
+     rises. Over an OS the layer fades instead (.intro-layer-leave).
+   ------------------------------------------------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .intro [data-intro-stage] {
+    perspective: 1200px;
+  }
+  .intro [data-intro-board] {
+    transform-origin: 50% 100%;
+    animation: intro-board-in 600ms var(--ease-settle) both;
+  }
+  .intro-leaving [data-intro-board] {
+    animation: intro-board-back 360ms var(--ease-settle) both;
+  }
+  .intro [data-intro-develop] {
+    animation: intro-develop 360ms ease-out both;
+    animation-delay: var(--beat-develop, 0ms);
+  }
+  .intro [data-intro-sign] {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+  .intro-leaving [data-intro-sign] {
+    animation: intro-sign-rise 360ms var(--ease-settle) both;
+  }
+  .intro-layer-leave {
+    animation: intro-layer-leave 360ms ease-in both;
+  }
+}
+
+@keyframes intro-board-in {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem) rotateX(28deg);
+  }
+  to {
+    transform: rotateX(12deg);
+  }
+}
+
+@keyframes intro-board-back {
+  from {
+    transform: rotateX(12deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes intro-develop {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-sign-rise {
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes intro-layer-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------------
+   SCROLL REVEAL (the owner's request, 2026-12-14)
+
+   Section text marked `data-reveal` develops as it enters the viewport, so a
+   visitor meets the projects first and the reading as they reach it.
+   Opacity only, no slide: docs/brand.md §9 rules out the same
+   fade-and-slide-up on every section. CSS scroll-driven, so no JavaScript;
+   the un-animated state is the finished state, so a browser without
+   `animation-timeline`, reduced motion and print all show the text. Inside
+   an OS window the timeline is the window's own scroller.
+   ------------------------------------------------------------------------ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal] {
+      animation: reveal linear both;
+      animation-timeline: view();
+      /* A fixed distance, so a tall block is not still faded half-read. */
+      animation-range: entry 0 entry 10rem;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------------
    VIEW TRANSITIONS
 
    `os-sheet` grows the OS-mode preview into the real desktop; `os-app` grows

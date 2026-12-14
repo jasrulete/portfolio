@@ -2,6 +2,7 @@ import { useState } from "react";
 import { cn } from "../../lib/utils";
 import { profile } from "../data/profile";
 import { useActiveSection } from "../hooks/use-active-section";
+import { INTRO_BEATS } from "../hooks/use-intro";
 import { FlapRow } from "./flap-row";
 import { BOARD_FOCUS_RING, SIGN_FOCUS_RING } from "./focus-ring";
 import { JrMark } from "./wordmark";
@@ -31,7 +32,7 @@ const SIGN_BUTTON =
   "bg-sign text-on-accent font-display font-bold uppercase tracking-[0.06em] transition-colors duration-150 hover:bg-board-ink";
 
 function GateCode({ code }: { code: string }) {
-  return <FlapRow text={code} decorative introDelayMs={600} className="flap-row--sign text-xs" />;
+  return <FlapRow text={code} decorative introDelayMs={INTRO_BEATS.nav} className="flap-row--sign text-xs" />;
 }
 
 /** "OS MODE, GATE 0": the name keeps the visible words and says what it does. */

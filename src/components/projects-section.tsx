@@ -1,16 +1,19 @@
+import { useEffect } from "react";
 import { cn } from "../../lib/utils";
 import { boardRows, type BoardProject } from "../data/board";
 import { profile } from "../data/profile";
 import { normalizeSkill } from "../data/skill-match";
 import { FOCUS_RING } from "./focus-ring";
+import { LedTicker } from "./led-ticker";
 import { OsModeRow } from "./os-mode-row";
 import { DEPARTURE_COLS, DepartureRow } from "./project-card";
 import SectionHeading from "./section-heading";
 
 // Selected work as the departures board: every project in profile.ts order,
-// each row opening into its boarding pass, then OS mode at gate 0 on the
-// classic page. A skill filter dims the rows it misses rather than removing
-// them, so the board keeps its shape and nothing jumps.
+// each row closed until it is opened into its boarding pass, then OS mode at
+// gate 0 and the LED announcements on the classic page. A skill filter dims
+// the rows it misses rather than removing them, so the board keeps its shape
+// and nothing jumps.
 
 const PROJECTS: readonly BoardProject[] = profile.projects;
 const ROWS = boardRows(PROJECTS);
@@ -29,6 +32,28 @@ export default function Projects({
   const matches = (tags: readonly string[]) =>
     !activeTag || tags.some((t) => normalizeSkill(t) === normalizeSkill(activeTag));
   const matchCount = profile.projects.filter((p) => matches(p.tags)).length;
+
+  // Every pass starts closed, so a link to one (the hero board's
+  // destinations, a #pass-… deep link) opens it on the way there.
+  useEffect(() => {
+    const open = (hash: string) => {
+      if (!hash.startsWith("#pass-")) return;
+      const pass = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (pass instanceof HTMLDetailsElement) pass.open = true;
+    };
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.('a[href^="#pass-"]');
+      if (link) open(link.getAttribute("href") ?? "");
+    };
+    const onHash = () => open(window.location.hash);
+    onHash();
+    document.addEventListener("click", onClick);
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, []);
 
   return (
     <section id="projects" className="py-16 sm:py-24 border-t border-line">
@@ -93,6 +118,7 @@ export default function Projects({
               </li>
             )}
           </ol>
+          {onOpenOs && <LedTicker />}
         </div>
       </div>
     </section>

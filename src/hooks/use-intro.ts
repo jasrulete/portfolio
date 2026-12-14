@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type CSSProperties } from "react";
 
-// The first-visit intro: the hero assembles from wireframe boxes into the
-// finished page (the CSS lives under "THE INTRO" in src/index.css).
+// The first-visit intro: the departure board assembles and flips into the
+// finished page (src/components/intro.tsx; beats in INTRO_BEATS below).
 //
 // - Once per browser: a localStorage flag, written as soon as the intro
 //   starts, so a reload never replays it. A storage error counts as seen.
@@ -11,12 +11,62 @@ import { useCallback, useEffect, useState } from "react";
 
 const INTRO_KEY = "portfolio-intro-seen";
 
-/** The whole assembly. Matches the last delays in index.css. */
-const INTRO_MS = 2200;
+/**
+ * When each part of the intro starts, in ms from its start. Every beat, in
+ * JavaScript and in CSS, reads from here, so the timings live in one place.
+ */
+export const INTRO_BEATS = {
+  modules: 0,
+  nav: 600,
+  develop: 900,
+  rows: 1100,
+  tests: 1450,
+  status: 1550,
+  osRow: 1800,
+  end: 2200,
+} as const;
+
+/** The whole intro. */
+const INTRO_MS = INTRO_BEATS.end;
+
+/** The CSS beats' timings, set inline on each `.intro` wrapper (index.css, "THE INTRO"). */
+export const INTRO_VARS = { "--beat-develop": `${INTRO_BEATS.develop}ms` } as CSSProperties;
 /** The fade that hands an OS view over from the intro layer. */
 const LEAVE_MS = 360;
 
 export type IntroPhase = "off" | "playing" | "leaving";
+
+/**
+ * The intro's phase and the `performance.now()` at which it started playing,
+ * provided by App.tsx, so a flap row can time its beat against the same
+ * clock however late it mounts.
+ */
+export const IntroContext = createContext<{ phase: IntroPhase; startedAt: number }>({
+  phase: "off",
+  startedAt: 0,
+});
+
+/**
+ * Where a beat at `atMs` stands: "done" when no intro is playing (or there
+ * is no beat), "waiting" while the intro has not reached it, "play" once it
+ * has.
+ */
+export function useIntroBeat(atMs?: number): "waiting" | "play" | "done" {
+  const { phase, startedAt } = useContext(IntroContext);
+  const active = phase === "playing" && atMs !== undefined;
+  const due = active ? startedAt + atMs : 0;
+  // The beat reached, keyed by its due time, so a replay starts over.
+  const [reached, setReached] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setTimeout(() => setReached(due), Math.max(0, due - performance.now()));
+    return () => window.clearTimeout(timer);
+  }, [active, due]);
+
+  if (!active) return "done";
+  return reached === due ? "play" : "waiting";
+}
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -48,8 +98,16 @@ export function useIntro(blocked: boolean) {
     return isFirstVisit() && !prefersReducedMotion() ? "playing" : "off";
   });
 
+  // When the intro started playing, on the performance.now() clock.
+  const [startedAt, setStartedAt] = useState(() =>
+    typeof performance === "undefined" ? 0 : performance.now(),
+  );
+
   const skip = useCallback(() => setPhase("off"), []);
-  const replay = useCallback(() => setPhase("playing"), []);
+  const replay = useCallback(() => {
+    setStartedAt(performance.now());
+    setPhase("playing");
+  }, []);
 
   useEffect(() => {
     if (phase === "playing") {
@@ -76,5 +134,5 @@ export function useIntro(blocked: boolean) {
     }
   }, [phase, skip]);
 
-  return { phase, skip, replay };
+  return { phase, startedAt, skip, replay };
 }

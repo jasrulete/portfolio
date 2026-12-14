@@ -27,7 +27,7 @@ export default function WorkWithMeSection() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <SectionHeading title="Work with me" />
 
-        <div className="grid max-w-3xl gap-5 border-2 border-ink bg-surface p-5 sm:grid-cols-[3rem_minmax(0,1fr)] sm:gap-6 sm:p-8">
+        <div data-reveal className="grid max-w-3xl gap-5 border-2 border-ink bg-surface p-5 sm:grid-cols-[3rem_minmax(0,1fr)] sm:gap-6 sm:p-8">
           <InfoPictogram />
           <div>
             <div className="max-w-prose prose-flow text-base text-muted leading-relaxed">

@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from "react";
 import { flushSync } from "react-dom";
+import { cn } from "../lib/utils";
 import Hero from "./components/hero-section";
 import AboutSection from "./components/about-section";
 import ProjectsSection from "./components/projects-section";
@@ -11,7 +12,7 @@ import Navbar from "./components/navbar";
 import CommandPalette from "./components/command-palette";
 import ModeLoadingFallback from "./components/mode-loading-fallback";
 import { IntroLayer, IntroSkip } from "./components/intro";
-import { useIntro } from "./hooks/use-intro";
+import { INTRO_VARS, IntroContext, useIntro } from "./hooks/use-intro";
 import { usePrefersReducedMotion } from "./hooks/use-prefers-reduced-motion";
 import { initialViewMode, osModeForWidth, type ViewMode } from "./view-mode";
 
@@ -81,6 +82,11 @@ function App() {
   // A classic page opened at a #hash scrolls past the hero, so the intro
   // would play off screen; it waits for a later visit instead.
   const intro = useIntro(mode === "classic" && window.location.hash.length > 1);
+  // Flap rows time their intro beats against this (src/hooks/use-intro.ts).
+  const introValue = useMemo(
+    () => ({ phase: intro.phase, startedAt: intro.startedAt }),
+    [intro.phase, intro.startedAt],
+  );
   // On a first visit straight into an OS, the OS mounts as the intro hands
   // over, so its own entrance plays where the visitor can see it.
   const [osMounted, setOsMounted] = useState(intro.phase !== "playing");
@@ -191,6 +197,7 @@ function App() {
 
   if (mode === "mobile" || mode === "desktop") {
     return (
+      <IntroContext.Provider value={introValue}>
       <div className={darkMode ? "dark" : ""}>
         {palette}
         {osMounted && (
@@ -213,16 +220,21 @@ function App() {
         )}
         {skip}
       </div>
+      </IntroContext.Provider>
     );
   }
 
   return (
+    <IntroContext.Provider value={introValue}>
     <div className={darkMode ? "dark" : ""}>
       {palette}
       <div
-        className={`min-h-screen bg-canvas text-ink transition-colors duration-150${
-          intro.phase === "playing" ? " intro" : ""
-        }`}
+        className={cn(
+          "min-h-screen bg-canvas text-ink transition-colors duration-150",
+          intro.phase !== "off" && "intro",
+          intro.phase === "leaving" && "intro-leaving",
+        )}
+        style={INTRO_VARS}
       >
         <a
           href="#main-content"
@@ -254,6 +266,7 @@ function App() {
       </div>
       {skip}
     </div>
+    </IntroContext.Provider>
   );
 }
 

@@ -21,7 +21,7 @@ export default function SectionHeading({
     <div className={className}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
         {board && (
-          <FlapRow text={board} decorative className="flap-row--sign flex-nowrap text-2xl sm:text-[1.75rem]" />
+          <FlapRow text={board} trigger="visible" decorative className="flap-row--sign flex-nowrap text-2xl sm:text-[1.75rem]" />
         )}
         <h2 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
           {title}

@@ -259,6 +259,7 @@ export default function Window({ win }: { win: WindowState }) {
           <span data-dimmed={active ? undefined : ""} className="min-w-0 overflow-hidden">
             <FlapRow
               text={win.title.toUpperCase()}
+              trigger="visible"
               decorative
               className={cn("flex-nowrap text-sm", active && "flap-row--sign")}
             />

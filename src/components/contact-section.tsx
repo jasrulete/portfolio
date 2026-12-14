@@ -4,6 +4,7 @@ import { cn } from "../../lib/utils";
 import { profile } from "../data/profile";
 import { FlapRow } from "./flap-row";
 import { FOCUS_RING, SIGN_FOCUS_RING } from "./focus-ring";
+import { LocalTime } from "./local-time";
 import SectionHeading from "./section-heading";
 
 /** Links on the page are ink with a yellow underline (docs/brand.md). */
@@ -161,7 +162,12 @@ export default function Contact() {
       className="py-16 sm:py-24 border-t border-line"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <SectionHeading title="Contact" board="INFORMATION" />
+        <SectionHeading title="Contact" board="INFORMATION" className="mb-4" />
+        <p data-reveal className="mb-8 max-w-prose text-muted sm:mb-10">
+          <strong className="font-bold text-ink">{profile.availability.headline}</strong>{" "}
+          {profile.availability.detail}. Based in Cebu City, where it&apos;s{" "}
+          <LocalTime className="font-bold text-ink tabular-nums" /> (UTC+8).
+        </p>
 
         <ContactGrid
           formData={formData}
@@ -218,7 +224,7 @@ function ContactGrid({
     status === "sending" ? "text-muted" : status === "error" ? "font-bold text-ink" : "text-ink";
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12">
+    <div data-reveal className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12">
       <ContactInfo />
 
       {/* The check-in kiosk: a board-black bezel over the form. */}
