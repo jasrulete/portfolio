@@ -16,27 +16,12 @@ import { WayfindingCursor } from "./components/wayfinding-cursor";
 import { INTRO_VARS, IntroContext, useIntro } from "./hooks/use-intro";
 import { usePrefersReducedMotion } from "./hooks/use-prefers-reduced-motion";
 import { pauseSmoothScroll, scrollToTarget, startSmoothScroll } from "./smooth-scroll";
+import { chunk } from "./chunk";
 import { initialViewMode, osModeForWidth, type ViewMode } from "./view-mode";
 
 // Only the classic view (the default) ships eagerly. Each OS tree, plus every
 // app it contains, is fetched only when a visitor actually opens that mode.
-//
-// `preload` is memoised, so a view transition or the intro can fetch the
-// chunk ahead of time. Once it has arrived, `lazy` is handed a thenable that
-// resolves synchronously, which React reads as already loaded: the first
-// render then shows the OS at once instead of suspending for a tick and
-// flashing the fallback (under the intro's hand-off, or in the new state a
-// view transition captures).
-function chunk<M>(load: () => Promise<M>) {
-  let pending: Promise<M> | undefined;
-  let loaded: M | undefined;
-  const preload = () => (pending ??= load().then((m) => (loaded = m)));
-  const forLazy = () =>
-    loaded === undefined
-      ? preload()
-      : ({ then: (resolve: (m: M) => void) => resolve(loaded as M) } as Promise<M>);
-  return { preload, forLazy };
-}
+// The chunks load through `chunk()` (src/chunk.ts).
 const desktopChunk = chunk(() => import("./components/desktop/DesktopOS"));
 const mobileChunk = chunk(() => import("./components/mobile/MobileOS"));
 const DesktopOS = lazy(desktopChunk.forLazy);
