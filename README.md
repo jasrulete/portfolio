@@ -11,6 +11,11 @@ the jer2x logo, voice, and what to avoid) live in [`docs/brand.md`](docs/brand.m
 
 Live: https://jasrulete.github.io/portfolio/
 
+<p>
+  <img src="docs/screenshots/homepage.webp" width="49%" alt="Portfolio homepage: an airport departures-board hero listing projects with their test counts and live status">
+  <img src="docs/screenshots/os-mode.webp" width="49%" alt="Portfolio in OS mode: a simulated desktop with app icons and an open projects window">
+</p>
+
 ## Getting started
 
 Requires Node.js 22 (the version in `.nvmrc`; older releases are end of life).
